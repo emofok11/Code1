@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>赛博山海经 · 在线试玩</title>
+  <script>
+    const game = new URL("./leize/dist/", document.baseURI);
+    game.search = window.location.search;
+    game.hash = window.location.hash;
+    window.location.replace(game.href);
+  </script>
+</head>
+<body>
+  <p><a href="./leize/dist/">进入《赛博山海经》</a></p>
+  <noscript><p>请启用 JavaScript 以运行游戏。</p></noscript>
+</body>
+</html>
