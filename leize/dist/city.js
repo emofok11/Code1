@@ -73,7 +73,7 @@ const locationIndex={};for(const [area,room] of Object.entries(roomsCity))for(co
 const raidHints={raidTrace:"荒废机造坊 · 配电台",raidGarden:"百草药圃 · 药材容器",raidWorks:"荒废机造坊 · 检修箱",raidLift:"荒废机造坊 · 东侧货梯"};
 let city=null;
 function enterCity(area="street",from=""){
- const room=roomsCity[area];if(!room||run)return;if(!licensed()&&!["hill","village","cottage"].includes(area)){notify("持青岚山门的筑基通行灯方可入关");return}saved.origin.settlement=area;save();
+ const room=roomsCity[area];if(!room||run)return;if(!licensed()&&!["hill","village","cottage"].includes(area)){notify("持青岚山门的筑基通行灯方可入关");return}saved.origin.settlement=area;
  const atHomeDoor=city&&((area==="cottage"&&from==="village")||(area==="village"&&from==="cottage"));
  const held=atHomeDoor?[...keys].filter(k=>["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)):[];
  const previous=atHomeDoor?city.p:null;
@@ -81,7 +81,7 @@ function enterCity(area="street",from=""){
  const via=from==="den"&&area==="street"?locationIndex.toDen.spot:from&&room.spots.find(s=>s.kind==="door"&&s.dest===from);
  const spawn=via&&area!=="station"?[via.x,via.y+(via.kind==="den"?48:0)]:room.spawn;
  city={area,p:{x:spawn[0],y:spawn[1],walk:previous?.walk||0,heading:previous?.heading??1.40,face:previous?.face||1,moving:false},goal:null,contact:"",hint:"",refresh:0};
- city.threshold=via?.id||room.spots.find(s=>dist(city.p,s)<23)?.id||"";setMode("city");for(const k of held)keys.add(k);refreshCityHud(true);
+ city.threshold=via?.id||room.spots.find(s=>dist(city.p,s)<23)?.id||"";setMode("city");for(const k of held)keys.add(k);refreshCityHud(true);save();
 }
 function atCounter(id){const v=locationIndex[id];return !!(mode==="city"&&v?.area===city.area&&dist(city.p,v.spot)<(v.spot.reach??78)&&clearLine(city.p,v.spot))}
 function nearestCitizen(){return roomsCity[city.area].spots.filter(s=>atCounter(s.id)).sort((a,b)=>dist(city.p,a)-dist(city.p,b))[0]}
@@ -120,7 +120,7 @@ function refreshCityHud(force=false){
  $("#cityQuestState").textContent=q?(storyLines[q.line].split(" · ")[0]+" · "+(ready(id)?"待交付":stage(id)==="active"?"进行中":"待接取")):"委托追踪";
  $("#cityTask").textContent=q?q.title:"云川案卷已结";
  $("#cityHint").textContent=q?questHint(id):"可自由探索、交易与出城";
- updateSecondaryQuest(id);$("#cityNear").textContent=near?.kind==="den"?(saved.estate.owned?"按 F 进入洞府":"按 F 查验洞籍"):near?"F · "+near.title:"WASD 移动 · 点选人物或门牌";$("#cityUse").disabled=!near;
+ observeCityProgress(id,$("#cityHint").textContent);updateSecondaryQuest(id);$("#cityNear").textContent=near?.kind==="den"?(saved.estate.owned?"按 F 进入洞府":"按 F 查验洞籍"):near?"F · "+near.title:"WASD 移动 · 点选人物或门牌";$("#cityUse").disabled=!near;
  if(force)$("#footercenter").textContent=licensed()?"云川城 · 城市通行证已连接":"寒溪河谷 · "+realm().name+" · 历练 "+discipleLevel()+" 级"
 }
 function drawCitizen(s){

@@ -14,7 +14,7 @@ function enterDen(from=""){
  if(!saved.estate.owned){foundationPanel("claim");return}
  const fromCity=from==="street";
  closePanel();endSearch();den={p:{x:denCityGate.x,y:fromCity?denCityGate.y-55:480,heading:fromCity?-Math.PI/2:1.40,face:1,walk:0,moving:false},goal:null,station:""};
- setMode("den");$("#denPrompt").textContent="沿南侧石径出山门，可返回云川城。";
+ setMode("den");save();$("#denPrompt").textContent="沿南侧石径出山门，可返回云川城。";
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("selected",b.dataset.act==="forge"))
 }
 function nearestStation(){return stations.filter(s=>dist(s,den.p)<83).sort((a,b)=>dist(a,den.p)-dist(b,den.p))[0]}

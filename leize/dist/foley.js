@@ -2,6 +2,9 @@
 // Layers are [source, start Hz, end Hz, duration, gain, onset]. Noise frequencies
 // follow the resonant filter. Pitched layers follow the oscillator itself.
 const soundCues={
+ cable:[["triangle",325,270,.34,.13],["sine",645,536,.25,.08,.03]],
+ cableRelease:[["noise",1350,230,.33,.29],["triangle",410,88,.47,.17],["noise",840,125,.21,.14,.27]],
+ shrineBell:[["sine",523,519,.84,.15],["sine",1311,1300,.62,.05],["sine",784,780,.53,.075,.16]],
  wood:[["triangle",186,92,.13,.17],["noise",650,290,.29,.31,.055],["sine",105,70,.11,.13,.26]],
  drawer:[["noise",1250,390,.32,.34],["triangle",265,145,.07,.12,.035],["sine",198,126,.10,.16,.30]],
  iron:[["triangle",1460,880,.085,.12],["square",320,205,.07,.04,.065],["noise",1250,170,.19,.30,.10]],

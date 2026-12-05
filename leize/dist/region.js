@@ -99,7 +99,6 @@ function siteAction(a){
  if(valleySite(a)||surveySite(a))return true;
  if(a.type==="container"){beginSearch(a);return true}
  endSearch();
- if(a.type==="riverBell"){if(saved.origin.phase){r.bellprint=true;notify("铜铃的第七响迟了一拍。把拓印平安带回山门。")}else notify("破铃底下刻着听不懂的潮纹。");return true}
  if(a.type==="cityRoad"){r.returnArea=surveyFields[r.room]?.home||(r.room==="reedbank"?"village":r.room==="court"?"southWard":"eastWard");r.channel={a,t:0,len:2+pressure()*.035};r.goal=null;return true}
  if(a.type==="passage"){if(r.expedition||Object.hasOwn(journeys,a.to)){notify("此处没有通往封境的地面道路");return true}enterRoom(a.to,r.room);return true}
  if(a.type==="relay"){
@@ -114,7 +113,7 @@ function siteAction(a){
  if(a.type==="lift"&&!r.power){notify("先启动配电台 · 检修箱中常有熔断芯");return true}
  return false
 }
-function siteTitle(a){if(a?.type==="relay"&&run?.power&&stage("tide2")==="active"&&!run.trace)return "抄录停机曲线";return a?.title||interactions[a?.type]||"互动"}
+function siteTitle(a){if(a?.type==="ropeDrum")return "旧涵绞盘 · 解除铜缆";if(a?.type==="riverBell")return saved.origin.phase?"断碑古祠 · 听铃拓印":"断碑古祠 · 练气后可听铃";if(a?.type==="relay"&&run?.power&&stage("tide2")==="active"&&!run.trace)return "抄录停机曲线";return a?.title||interactions[a?.type]||"互动"}
 function areaHint(){if(run.room==="northRidge")return "西坡 → 主哨 → 东崖，采齐风向后再撤回。";if(run.room==="southShoal")return "西埠可随时返航，深搜东阀可接通近岸归航灯。";if(run.room==="reedbank")return "西滩取桐浮，渡口鱼篓有食药，上游旧祠听铃。向西南的摆渡灯撤回。";
  if(run.room==="forest")return "西枫经匣有残页。北坛可照镜辨伪，青玉信标在东岸。";
  if(run.room==="garden"&&run.clue)return "药笺线索 · "+run.clue;
@@ -132,7 +131,7 @@ function drawSite(a){
  const isExit=["gate","lift"].includes(a.type),locked=a.type==="lift"&&!run.power;
  const color=locked?"#a6adb0":isExit?"#96f4c6":a.type==="passage"?"#8bd4e9":"#efc487";
  const radius=a.type==="altar"&&run.rite?164:27;ring(a,color,radius);
- label(a.x,a.y-17,(a.type==="echoGate"&&(run.duel.scan||run.foxDown)?"伪信号 · 镜像":a.title)+(locked?" · 无电":""),color)
+ label(a.x,a.y-17,(a.type==="echoGate"&&(run.duel.scan||run.foxDown)?"伪信号 · 镜像":siteTitle(a))+(locked?" · 无电":""),color)
 }
 function drawChest(n){
  if(n.concealed)return;
@@ -169,7 +168,7 @@ function drawRadar(){
  if(run){
   run.nodes.filter(n=>!n.taken&&!n.concealed&&(n.opened||dist(n,run.p)<220)).forEach(n=>dot(n,"#d6b67e",4));
   run.mobs.filter(m=>m.hp>0&&(run.duel.scan>0||dist(m,run.p)<200)).forEach(a=>dot(a,"#ef8877",4));
-  for(const s of run.rooms[run.room].sites){const c=s.type==="passage"?"#8bd4e9":["lift","gate","cityRoad"].includes(s.type)?"#9af1c6":"#e6bd80";dot(s,c,8)}
+  for(const s of fieldSites()){const c=s.type==="passage"?"#8bd4e9":["lift","gate","cityRoad"].includes(s.type)?"#9af1c6":"#e6bd80";dot(s,c,8)}
   dot(run.p,"#fffce3",8)
  }else{const sites=lobbySites[approach];sites.forEach(a=>dot(a,a.type==="passage"?"#8bd4e9":"#e6bd80",8))}
  rg.font="11px monospace";rg.fillStyle="#a6cabb";rg.fillText("N",5,14)

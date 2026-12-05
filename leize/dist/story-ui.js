@@ -35,24 +35,19 @@ function drawResidentBust(id){
 }
 
 function nextGoal(id){return contracts[id].goals.find(g=>!met(id,g))}
-function carriedGoal(g){
- return g?.item&&(saved[g.item]||0)+saved.kit.carry.reduce((n,p)=>n+(p.id===g.item?p.qty:0),0)>=g.count;
-}
 function questHint(id){
  const q=contracts[id],who=people[q.giver].name;
  if(stage(id)!=="active")return "找"+who+"接取委托";
  if(ready(id))return "回到"+who+"身边交付";
  const g=nextGoal(id);
- if(carriedGoal(g))return (saved.origin.phase?"存好":"回老屋存好")+names[g.item]+"，再找"+who;
  if(g.item){
   const where=locationIndex[g.where]?.spot.title||raidHints[g.where];
-  return (where?where+" · ":"")+"收集"+names[g.item]+" "+Math.min(g.count,saved[g.item]||0)+"/"+g.count;
+  return (where?where+" · ":"")+"收集"+names[g.item]+" "+Math.min(g.count,questItems(g.item))+"/"+g.count;
  }
  return goalText(id,g);
 }
 function followQuest(id){
  if(mode!=="city"||!(stage(id)==="active"||obtainable(id)))return;
- if(stage(id)==="active"&&carriedGoal(nextGoal(id))){if(!saved.origin.phase)guideTo("cottageChest");else openKit();return}
  guideTo(targetFor(id));
 }
 function updateSecondaryQuest(primary){

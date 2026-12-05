@@ -176,11 +176,11 @@ function questFolio(group="open",id="",line=""){
   const [k,q]=selected,npc=people[q.giver],last=stage(k)==="done",current=stage(k)==="active",first=q.goals.findIndex(g=>!met(k,g));
   const req=[q.after,...(q.requires||[])].filter(Boolean);
   const steps=q.goals.map((g,i)=>{
-   const done=last||(current&&met(k,g)),v=locationIndex[g.where],text=g.item?"交付"+artName(g.item)+"　"+(last?g.count:Math.min(saved[g.item]||0,g.count))+"/"+g.count:g.label;
+   const done=last||(current&&met(k,g)),v=locationIndex[g.where],text=g.item?"交付"+artName(g.item)+"　"+(last?g.count:Math.min(questItems(g.item),g.count))+"/"+g.count:g.label;
    const loc=v?roomsCity[v.area].name+" · "+v.spot.title:({raidGarden:"东堤药街出城，前往百草药圃",raidTrace:"雷泽机坊 · 配电台",raidWorks:"雷泽机坊",raidLift:"雷泽机坊 · 货梯"})[g.where]||"随任务线索前往调查";
    return '<details class="quest-step" '+(i===first&&!last?"open":"")+'><summary><i>'+(done?"✓":"◇")+'</i>'+text+'</summary><p>'+loc+'</p></details>';
   }).join("");
-  const buttons=group==="open"?(current?btn("ledgerTrack:"+k,k===saved.story.tracked?"正在追踪":"设为追踪",k===saved.story.tracked):"")+(mode==="city"?btn("ledgerGuide:"+k,current&&carriedGoal(nextGoal(k))?"打开行囊寄存":"前往"+(ready(k)?"交付人":current?"当前目标":"委托人")):""):"";
+  const buttons=group==="open"?(current?btn("ledgerTrack:"+k,k===saved.story.tracked?"正在追踪":"设为追踪",k===saved.story.tracked):"")+(mode==="city"?btn("ledgerGuide:"+k,"前往"+(ready(k)?"交付人":current?"当前目标":"委托人")):""):"";
   detail='<article class="quest-leaf">'+stamp(status(k))+'<small>'+storyLines[q.line]+'</small><h3>'+q.title+'</h3><div class="quest-sign">'+npc.name+'　·　'+npc.role+(q.level?"　/　历练 "+q.level+" 级":"")+'</div><p>'+clueInk(last?q.outro:q.intro)+'</p>'+rulehead("行事记录")+steps+(req.length?'<p class="quest-deps">前置　'+req.map(v=>(stage(v)==="done"?"✓ ":"◇ ")+contracts[v].title).join("　")+'</p>':'')+'<p class="quest-reward">报酬　'+rewardText(q)+'</p><div class="ledger-actions">'+buttons+'</div></article>';
  }
  openPanel("journal","任务手册",folioTitle("任务手册","委托与见闻")+'<div class="journal-spread"><aside class="quest-index"><div class="folio-tabs">'+filters+'</div>'+sorted.map(([k,q])=>'<button class="ledger-entry" data-act="ledgerSelect:'+k+'" aria-pressed="'+(k===ledgerId)+'"><small>'+storyLines[q.line].split(" · ")[0]+'　·　'+status(k)+'</small><b>'+q.title+'</b>'+(saved.story.tracked===k?'<i aria-label="追踪中">◆</i>':'')+'</button>').join("")+'</aside>'+detail+'</div>');

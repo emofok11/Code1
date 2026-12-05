@@ -54,7 +54,7 @@ roomNames.reedbank="寒溪浅滩";roomArt.reedbank=picture("plate-reedbank.webp"
 roomLayout.reedbank={edge:[[183,702],[240,582],[341,558],[395,448],[535,406],[594,307],[786,256],[925,328],[1160,322],[1278,385],[1425,484],[1304,622],[1080,687],[933,727],[769,807],[540,758],[348,803]],blocks:[riverRect(810,499,121,72)],walls:[]};
 Object.assign(storyLines,{origins:"主线 · 河床的第七响",riverwork:"支线 · 渡口人家",pilgrim:"历练 · 山门课业"});
 Object.assign(contracts,{
- net:{line:"origins",title:"明日还有一张网",giver:"netkeeper",intro:"岑婆把空锅倒扣在灶上，网摊开，边缘只剩两个绳眼。「你爹说沉网比空锅沉。西滩的旧筐里还有两块桐浮，替我把它们带回来。」从芦花渡出村，回老屋把桐浮存进木箱，再交给她。",goals:[goods("floatwood",2,"reedRoad")],reward:{coins:8},xp:20,outro:"岑婆把青鳞匣系在你腰间。「你爹跑水时用过它。有样东西无论如何要带回来，就先放进去。」藏契匣已解锁，在行囊中佩戴。"},
+ net:{line:"origins",title:"明日还有一张网",giver:"netkeeper",intro:"岑婆把空锅倒扣在灶上，网摊开，边缘只剩两个绳眼。「你爹说沉网比空锅沉。西滩的旧筐里还有两块桐浮，替我把它们带回来。」从芦花渡出村，把桐浮带回村，交给岑婆。",goals:[goods("floatwood",2,"reedRoad")],reward:{coins:8},xp:20,outro:"岑婆把青鳞匣系在你腰间。「你爹跑水时用过它。有样东西无论如何要带回来，就先放进去。」藏契匣已解锁，在行囊中佩戴。"},
  fang:{line:"origins",after:"net",title:"咬穿浮子的东西",giver:"boatman",intro:"陆栖把一截带血的缆绳递给你。「以前它们只吃鱼。昨夜拴船的铜环一直鸣，它们就一直咬。」可以沿鱼篓驱兽，也可以去晒席旁的绞盘查出怪声。回来告诉他，该换的是网还是缆。",goals:[fact("riverhunt","击退溪兽，或在上游绞盘解除铜缆，再撤回","reedRoad")],reward:{meds:2},xp:25,outro:"你见到它背上的铜丝了。拿着渡口的见证去青石坡，迟砚认得这种旧线。"},
  broth:{line:"riverwork",after:"net",level:2,title:"最后一锅热汤",giver:"netkeeper",intro:"滩尾的人没等到赈济。捎一尾盐鳞鱼和一团青苔，热汤给人，青苔敷桨手的伤。",goals:[goods("saltfish",1,"reedRoad"),goods("moss",1,"reedRoad")],reward:{meds:3,coins:12},xp:20,outro:"这锅汤不记账。下回江上见了点灯的人，替我应一声。"},
  rootcall:{line:"origins",after:"fang",level:2,title:"借一盏山门灯",giver:"hillmaster",intro:"迟砚没有问你杀了几只兽。他递来一盏灯，火芯随着你的呼吸发颤。「上山那口气还欠着呢。把手放在院东的石心上，听见哪一下，就在哪一下呼气。」",goals:[fact("tested","在听潮院测定灵根","rootStone")],reward:{herb:2},xp:30,outro:"记下这一息。青岚门的听潮诀只教你收势回气，救急时比一道雷更有用。"},
@@ -112,13 +112,80 @@ contracts.net.perk="青鳞藏契匣";
 contracts.fang.perk="听缆身法 · 招架时机延长";
 contracts.rootcall.perk="青岚护心衣 · 听潮吐纳诀";
 contracts.oar={line:"riverwork",after:"fang",title:"另一端还有人",giver:"boatman",intro:"「每晚有个孩子来数桨。七条船，只有六支桨。」陆栖翻开湿账本，最后一行墨迹糊成了一道弯。沿南面的旧舟鱼篓往东找，浅处有只倒扣的船。",goals:[fact("returnOar","寻回搁浅小舟的船桨并撤回","reedRoad")],reward:{coins:14,meds:1},xp:25,outro:"瞧见没？那孩子用桨柄又划了一道。这回七条船，总算都有桨了。"};
-function valleySite(a){
- if(a.type==="ropeDrum"){
-  if(run.silenced){notify("铜缆已经松开，芦苇间只剩风声。");return true}
-  openPanel("riverChoice","寒溪 / 旧涵绞盘","<h2>网绳为什么会响</h2><p>铁轴每转一圈，埋进河泥的铜缆便发一次颤。两头溪兽隔着水朝同一个方向竖起耳朵。</p>"+btn("releaseCable","松开老闸，卸去缆绳的张力")+btn("close","沿兽迹查看"));return true
- }
- if(a.type==="signalReed"){if(stage("oar")!=="active"){notify("船底压着一支刻了七道痕的桨，回村问问陆栖。");return true}run.oarSaved=true;notify("你在船底抽出刻痕的桨，带着它安全撤回。");return true}
- return false
+function winchNeeded(){
+ return stage("fang")==="active"&&!saved.story.log.fang.flags.riverhunt&&!(run?.room==="reedbank"&&(run.silenced||run.kills));
 }
-function valleyAction(a){if(a!=="releaseCable")return false;
- if(run?.room==="reedbank"&&panelName==="riverChoice"){run.silenced=true;for(const m of run.mobs)if(m.hp){m.refuge={x:1035,y:424};m.retreatUntil=run.clock+12}closePanel();notify("铜缆落水，溪兽从网边退开。把缘由告诉陆栖。")}return true}
+function fieldSites(r=run){
+ const sites=r.rooms[r.room].sites;
+ if(r.room!=="reedbank")return sites;
+ return sites.filter(s=>{
+  if(s.type==="ropeDrum")return winchNeeded();
+  if(s.type==="signalReed")return stage("oar")==="active"&&!saved.story.log.oar.flags.returnOar&&!r.oarSaved;
+  if(s.type==="riverBell")return !saved.origin.bell&&!r.bellprint;
+  return true;
+ });
+}
+function reedObjective(r){
+ const tracked=activeQuest();
+ const id=stage(tracked)==="active"&&contracts[tracked].goals.some(g=>g.where==="reedRoad")?tracked:
+  ["fang","oar","net","bridgeOath","broth"].find(k=>stage(k)==="active");
+ if(id){
+  const goals=contracts[id].goals;
+  const lines=[];
+  for(const g of goals){
+   if(g.item){
+    const count=Math.min(g.count,questItems(g.item)+(r.bag[g.item]||0));
+    if(count<g.count){
+     const held=r.bag[g.item]||0;
+     lines.push(names[g.item]+" "+count+"/"+g.count+(held?"（已装包 "+held+"）":""));
+    }
+   }else if(!met(id,g)){
+    if(g.id==="riverhunt"&&!r.silenced&&!r.kills)lines.push(r.tracks?"沿兽迹追查鱼篓边的溪兽":"松开上游绞盘，或去南岸驱兽");
+    if(g.id==="returnOar"&&!r.oarSaved)lines.push("在东滩搁浅的小舟寻桨");
+    if(g.id==="bellprint"&&!r.bellprint&&!saved.origin.bell)lines.push("在断碑古祠听铃拓印");
+   }
+  }
+  return lines.length?contracts[id].title+" · "+lines.join("，"):"目标已达成 · 安全撤回，找"+people[contracts[id].giver].name+"交付";
+ }
+ return r.bellprint?"已拓下渡铃纹 · 从西南摆渡灯撤回":saved.origin.phase&&!saved.origin.bell?"沿北岸前往断碑古祠听铃":"探索寒溪浅滩 · 西南摆渡灯可撤回";
+}
+function valleySite(site){
+ if(!["ropeDrum","signalReed","riverBell"].includes(site.type))return false;
+ if(!fieldSites().includes(site))return true;
+ endSearch();run.goal=null;
+ if(site.type==="ropeDrum"){
+  worldAudio.foley("cable");
+  openPanel("riverChoice","旧涵绞盘","<h2>绷紧的铜缆</h2><p>缆绳每震一下，鱼篓旁的溪兽就转一次头。你可以卸力让它们自行散去，也可以循足印赶到鱼篓边，亲手驱兽。</p><div class='modalactions'>"+btn("releaseCable","松开绞盘，驱散溪兽")+btn("followTracks","循足印前往兽径")+btn("close","暂且离开")+"</div>");
+ }else if(site.type==="signalReed"){
+  run.oarSaved=true;worldAudio.foley("wood");pop(site,"取回刻痕船桨","#ffe1a3");notify("你从船底抽出刻了七道痕的桨。安全撤回后交给陆栖。");
+  signalQuestUpdate("已找回刻痕船桨 · 待撤回");
+ }else{
+  worldAudio.foley("shrineBell");pop(site,"铜铃轻响","#edd38f");
+  const awakened=!!saved.origin.phase;
+  openPanel("bellInscription","断碑古祠","<h2>石缝里的渡铃</h2><p>"+(awakened?"你用听潮吐纳诀放慢呼吸。前六响贴着水面传来，第七响却从脚下的断碑传出。":"你轻触铜铃，碑上的潮纹闪了一下。要听清回声，得先去青岚山门，跟迟砚学会听潮吐纳诀。")+"</p><div class='modalactions'>"+(awakened?btn("copyBell","拓下第七道潮纹"):"")+btn("close","离开古祠")+"</div>");
+ }
+ updateHud();return true;
+}
+function valleyAction(a){
+ if(!["releaseCable","followTracks","copyBell"].includes(a))return false;
+ if(run?.room!=="reedbank")return true;
+ if(a==="copyBell"){
+  if(panelName!=="bellInscription"||!saved.origin.phase||run.bellprint||saved.origin.bell)return true;
+  closePanel();run.bellprint=true;worldAudio.foley("shrineBell");
+  pop(run.p,"获得渡铃拓印","#ffe2a4");notify("潮纹已经拓下。带着拓印从西南摆渡灯撤回。");
+  signalQuestUpdate("取得渡铃拓印 · 待撤回");
+ }else{
+  if(panelName!=="riverChoice"||!winchNeeded())return true;
+  closePanel();
+  if(a==="releaseCable"){
+   run.silenced=true;worldAudio.foley("cableRelease");
+   for(const m of run.mobs)if(m.hp){m.refuge={x:1035,y:424};m.retreatUntil=run.clock+12}
+   pop(run.p,"缆绳已松","#ffe2a4");notify("绞盘停转，溪兽散开。安全撤回后向陆栖复命。");
+   signalQuestUpdate("铜缆已解除 · 待撤回");
+  }else{
+   const quarry=run.mobs.filter(m=>m.hp>0).sort((a,b)=>dist(a,run.p)-dist(b,run.p))[0];
+   if(quarry){run.tracks=true;run.target=quarry;worldAudio.foley("leaves");setDestination(run,run.p,quarry);pop(quarry,"溪兽足迹","#ffe2a4");signalQuestUpdate("发现溪兽足迹 · 沿兽径驱兽")}
+  }
+ }
+ updateHud();return true;
+}

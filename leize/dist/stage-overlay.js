@@ -54,7 +54,7 @@ function stageHud(){
   }
  }else if(mode==="den"){dest=den.goal;for(const s of stations)screenLabel(s,32*surveyScale,stationTitle(s),"#f1d5a5",2,s)}
  else if(run){const r=run,p=r.p;dest=r.goal;
-  for(const s of r.rooms[r.room].sites){if(dist(p,s)<425)screenLabel(s,34*surveyScale,s.title+(s.type==="lift"&&!r.power?" · 无电":s.type==="echoGate"&&(r.duel.scan||r.foxDown)?" · 伪信号":""),"#c6e6d3",1,s)}
+  for(const s of fieldSites(r)){if(dist(p,s)<425)screenLabel(s,34*surveyScale,siteTitle(s)+(s.type==="lift"&&!r.power?" · 无电":s.type==="echoGate"&&(r.duel.scan||r.foxDown)?" · 伪信号":""),"#c6e6d3",1,s)}
   for(const n of r.nodes)if(!n.concealed&&(dist(p,n)<137||n===r.search?.node))screenLabel(n,48*surveyScale,n.title+(n.taken?" · 空":n.locked?" · 锁":""),"#eddaac",3,n);
   for(const m of r.mobs)if(m.hp){if(m.cast)showCast(m.cast);
    if(m===r.target||m.hp<m.max||dist(m,p)<128){const a=projectDiorama(m.x,m.y,actorSize(m)+7);

@@ -310,9 +310,11 @@ function buildRiverBasin(m,insideCottage=false){
   }
  }
 
+ if(winchNeeded()){
  const wx=722+ox,wy=417+oy;solid(43,wx,wy-5,0,33,12,3,"#877454");
  for(const s of [-1,1])solid(43,wx+s*11,wy,3,2.6,4,16,"#74593e");
  beam([wx-15,wy,15],[wx+15,wy,15],4,"#917656");beam([wx+14,wy,15],[wx+14,wy+4,25],1.25,"#b79c72");
+ }
  mat(42,()=>m.box(2018,274,0,12,6,28,"#939b85",.18));solid(42,2003,275,0,13,5,9,"#8e9681");
  for(const [x,y,w] of [[380,450,115],[580,378,82],[880,372,105],[1113,497,104],[1264,512,82],[1379,397,100],[1460,291,90],[1495,596,83],[1930,309,108],[150,45,150],[43,140,119],[540,47,120],[315,16,103]])leaf(x<600&&y<220?1:0,x,y,0,w,w*1.09,.08);
  // Scatter only beyond traveled lanes, with species chosen for dry terraces or the waterline.

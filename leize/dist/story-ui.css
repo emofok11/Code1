@@ -116,3 +116,27 @@ body:has(dialog[open][data-panel=dialogue]) :is(.city-controls,.touchmove),body:
 body[data-mode=raid] :is(.area-tag,.raidclock){z-index:5}
 @media(max-width:630px){.vital-line output{font-size:10px}}
 @media(max-height:610px) and (min-width:630px){body[data-mode=home] #frame .welcome{top:calc(var(--hud-y) + 8px);left:clamp(330px,35vw,520px);max-width:58vw}}
+
+/* The opening uses the same painted village as the first journey. */
+#modal[data-panel=title]{box-sizing:border-box;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;color:#fff7dd;background:#152927;overflow:auto}
+#modal[data-panel=title] .modalhead{display:none}
+#modal[data-panel=title] #panel{padding:0}
+.journey-cover{min-height:100dvh;display:flex;align-items:flex-end;padding:clamp(26px,8vw,125px);box-sizing:border-box;background:linear-gradient(90deg,#0e2023d9,#10232142 63%,transparent),linear-gradient(0deg,#122125bd,transparent 52%),url(plate-village.webp?rev=93ff55d98f72) center 47%/cover}
+.journey-cover>div{padding:.6rem 0 1.2rem}
+.journey-cover h1{color:#fff4d5;font:700 clamp(43px,7.6vw,104px)/1.15 var(--serif);letter-spacing:.12em;margin:0;text-shadow:0 4px 28px #132321}
+#modal .journey-cover p{color:#e4d8b7;font:500 clamp(14px,1.6vw,21px)/1.6 var(--serif);margin:16px 0 clamp(24px,5vh,58px)}
+.journey-start{display:inline-flex;justify-content:space-between;align-items:center;gap:45px;border:1px solid #f0d296;border-left:4px solid #fff3c7;background:#e9d4a8;color:#1c302c;padding:13px 22px;font:700 21px var(--serif);letter-spacing:.12em}
+.journey-alt{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap}
+.journey-alt:empty{display:none}
+.journey-alt .minor{background:#142724e8;color:#efe4c7;border-color:#9f997f}
+.journey-menu{color:#eee0bd;border:1px solid #64716b;padding:4px 8px;background:#192c30;font:600 13px var(--serif);white-space:nowrap}
+body[data-mode=raid] .journey-menu{display:none}
+.journey-slot{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #74857a57;padding:11px 0}
+.journey-slot small{display:block;color:#b8cac0;margin:4px 0;font-size:12px}
+.journey-status{color:#ebd7a6}
+.quest-update{display:none}
+.quest-changed{outline:1px solid #e6ba6d;animation:quest-refresh .85s ease-out 2}
+.quest-changed .quest-update{display:block;color:#ffe1a8;font:600 13px/1.5 var(--serif);border-top:1px solid #a48e635c;padding:5px 0 0;margin-top:5px}
+@keyframes quest-refresh{0%{box-shadow:0 0 0 3px #f7cf8baf}100%{box-shadow:0 0 0 9px transparent}}
+@media(prefers-reduced-motion:reduce){.quest-changed{animation:none}}
+@media(max-width:620px){.journey-menu{font-size:11px;padding:3px}.journey-cover{background-position:58% center}.journey-cover h1{letter-spacing:.06em}}

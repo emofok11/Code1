@@ -409,7 +409,7 @@ const diorama=(()=>{
  function render({scene,layout,view,width,height,actors,focus,time,props}){
   if(!ready||!width||!height)return false;
   const origin=valleyViewOrigin(scene)||[0,0];
-  const modelKey=valleyOrigins[scene]?"riverBasin":scene==="den"?"den/"+saved.estate.built.join(","):scene;
+  const modelKey=valleyOrigins[scene]?"riverBasin/"+Number(winchNeeded()):scene==="den"?"den/"+saved.estate.built.join(","):scene;
   const s=cache.get(modelKey)||sceneMesh(scene,layout);if(!cache.has(modelKey)){cache.set(modelKey,s);if(cache.size>3){const key=cache.keys().next().value;gl.deleteBuffer(cache.get(key).buffer);gl.deleteBuffer(cache.get(key).propBuffer);gl.deleteBuffer(cache.get(key).panels.buffer);cache.delete(key)}}
   const ratio=Math.min(devicePixelRatio||1,1.35,Math.sqrt(1650000/(width*height)));const w=Math.round(width*ratio),h=Math.round(height*ratio);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}

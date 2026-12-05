@@ -12,8 +12,10 @@ const names=Object.fromEntries(Object.entries(items).map(([k,it])=>[k,it.name]))
 const launchParams=new URLSearchParams(location.search);
 const requestedSlot=history.state?.journeySlot||launchParams.get("slot");
 const startData=readStorySlot(requestedSlot);
-let key=startData?storyKey(requestedSlot):"";
-const defaults={...emptyBag(),coins:0,rank:0,weapon:0,injury:0,wear:0,meds:0,sect:0,packLevel:0,carryCharm:false,runs:0,wins:0,bosses:0,trial:false,pending:false,sound:true};
+const loadingManual=!!startData&&requestedSlot.startsWith("manual-");
+let key=startData&&!loadingManual?storyKey(requestedSlot):"";
+let savingEnabled=false,lastSnapshot="",lastSaveAt=startData?.savedAt;
+const defaults={...emptyBag(),coins:0,rank:0,weapon:0,injury:0,wear:0,meds:0,sect:0,packLevel:0,carryCharm:false,runs:0,wins:0,bosses:0,trial:false,pending:false,prologuePending:false,sound:true};
 let saved={...defaults,origin:readOrigin(null,false),practice:readPractice(null),story:readStory(null)},saveOK=true;
 {
  const raw=startData||{};
@@ -34,14 +36,14 @@ let saved={...defaults,origin:readOrigin(null,false),practice:readPractice(null)
  }
 }
 function save(){
- if(!key)return;
- try{localStorage.setItem(key,JSON.stringify({...saved,savedAt:Date.now()}));saveOK=true}catch{saveOK=false}
- $("#saveState").textContent=saveOK?"本地神识已连接":"本次进度仅在内存中";updateCharacterHud()
+ if(!key||!savingEnabled)return;
+ saveOK=writeCheckpoint(key);
+ $("#saveState").textContent=saveOK?"已自动存档":"自动存档失败 · 仅在内存中";updateCharacterHud()
 }
 saved.kit=restoreKit(startData?.kit);
 const hpMax=100,qiMax=()=>saved.origin.phase===0?0:(licensed()?100+25*saved.rank-10*saved.injury:38)+(saved.origin.root==="water"?12:0),capacity=()=>currentPack().cells;
 const interrupted=saved.pending;
-if(interrupted){if(licensed()){saved.injury=Math.min(3,saved.injury+1);saved.wear=Math.min(3,saved.wear+1)}saved.pending=false;save()}
+if(interrupted){if(licensed()){saved.injury=Math.min(3,saved.injury+1);saved.wear=Math.min(3,saved.wear+1)}saved.pending=false}
 let march=null;
 let mode="home",run=null,panelName="",last=performance.now(),time=0,view={s:1,x:0,y:0,w:1,h:1},width=1,height=1;
 const keys=new Set();let joy={x:0,y:0},pointerHeld=false,aimAt=null,noticeTimer;
@@ -57,7 +59,12 @@ function move(ob,dx,dy){
 function notify(msg){const packStatus=document.querySelector("#packView .cargo-hint");if(modal.open&&panelName==="pack"&&packStatus)packStatus.textContent=msg;$("#notice").textContent=msg;$("#notice").classList.add("show");clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$("#notice").classList.remove("show"),2600)}
 function beep(f=420,d=.09,type="sine",v=.05){worldAudio.effect(f,d,type,v)}
 function resetInput(){march=null;guardUp();keys.clear();pointerHeld=false;joy={x:0,y:0};$("#stick i").style.transform=""}
-function closePanel(){endConversation();if(panelName==="prologue")beginJourney();dismissInventoryControls();if(modal.open)modal.close();panelName="";resetInput();last=performance.now()}
+function closePanel(){
+ if(panelName==="title")return;
+ if(panelName==="loadMenu"&&!key){journeyTitle();return}
+ if(panelName==="prologue"&&saved.prologuePending){saved.prologuePending=false;save()}
+ endConversation();dismissInventoryControls();if(modal.open)modal.close();panelName="";resetInput();last=performance.now();displayQuestUpdate()
+}
 function openPanel(id,code,html){
  if(run?.defeatAt!=null)return;
  const prevAction=modal.open&&folioId[id]&&id===panelName?document.activeElement?.dataset.act:"";
@@ -73,7 +80,7 @@ const icon=k=>'<canvas class="itempic" data-art="'+k+'"></canvas>';
 function row(art,title,desc,action=""){return '<div class="listrow">'+icon(art)+'<div class="desc"><b>'+title+'</b><small>'+desc+'</small></div>'+action+'</div>'}
 function btn(act,t,disabled=false){return '<button class="minor" data-act="'+act+'" '+(disabled?"disabled":"")+'>'+t+'</button>'}
 function help(){if(!licensed()){
- openHelp("寒溪河谷 / 行走与谋生","<h2>先把渔网补好</h2><p>在雾溪村找头顶金色感叹号的岑婆。走近她会触发初次交谈。选择委托话题后，可接受委托。从芦花渡木桥步行下滩，在网筐旁按 F 搜索，点物品装包。</p><p>沿原路走过芦花渡木桥即可带货回村，也可在西南摆渡灯旁按 F 等候撤离。回雾溪村老屋，在木箱旁按 F 存入物资，再找绿色勾记的委托人交付。Q 挥刀，Shift 招架，1 用药；练气后 Z 吐纳。按 B 整理行囊，L 查任务，N 展开九州舆图，M 查附近去处。</p>"+btn("close","继续行走"));return}
+ openHelp("寒溪河谷 / 行走与谋生","<h2>先把渔网补好</h2><p>在雾溪村找头顶金色感叹号的岑婆。走近她会触发初次交谈。选择委托话题后，可接受委托。从芦花渡木桥步行下滩，在网筐旁按 F 搜索，点物品装包。</p><p>沿原路走过芦花渡木桥即可带货回村，也可在西南摆渡灯旁按 F 等候撤离。回村后可直接把背包里的任务物品交给委托人。老屋木箱可寄存其余物资。Q 挥刀，Shift 招架，1 用药；练气后 Z 吐纳。按 B 整理行囊，L 查任务，N 展开九州舆图，M 查附近去处。</p>"+btn("close","继续行走"));return}
  if(mode==="city"){openHelp("云川 / 行走指南",'<h2>云川通行指南</h2><p>按 WASD 或方向键走动，靠近人物或门牌按 F。点选目的地也会沿可走道路前往。触屏可用摇杆和交互按钮。</p><p>调查官岑照在神兽管理局接案厅。与她交谈后选择「接受委托」。按 L 查看任务，按 M 查找居民与建筑。完成后回委托人处交付。</p><p>南关北门通雷泽，东堤石拱通药圃。穿过门槛可进入室内。普通野外步行往返；站厅的禁炉、镜宫专列需对应车票。成功撤离后按 B 将行囊物资寄存。</p>'+(saved.origin.legacy?'<p><a class="minor" href="?start=story">从雾溪村序章开始</a></p>':'')+btn("close","返回街区"));return}
  openHelp("FIELD MANUAL / 操作指南",'<h2>禁区生存手册</h2><p>靠近容器按 F 蹲下翻找，再按 F 或移动即可起身。品级越高，辨识越久。同类材料可自动补叠；右键看物志和上限，拖到同类堆可合并。点选或按对应数字可以快速装包，也可以将物品拖到连续空格，右键或长按选择使用、装备或转移。搜索时禁区时间照常流逝，遇敌可立即离开。打开行囊可放下占位太大的物资。返回入口的碧色撤离阵，按 F 并留在阵内，倒计时结束即可带出战利品。随时都可以提前撤离。</p><div class="controlgrid">'+[["WASD","方向移动"],["G","开火 · Tab 切换目标"],["F","搜刮／结阵"],["空格","鲲鹏跃迁"],["V","道统神通"],["1","服用回春丹（搜索时为拾取）"],["B / U","人物行装／武学"],["L / J","任务手册／经脉"],["N / M","九州舆图／区域路线"],["Esc","暂停行动"]].map(a=>'<div><kbd>'+a[0]+'</kbd>'+a[1]+'</div>').join("")+'</div><h3>出城、行猎与封境</h3><p>南渠广场向南进入渡市，北关步行到前庭，东堤药街石拱通药圃。靠近建筑门槛即可走进，或点门牌寻路。野外容器可搜，异兽稀材较少。找罗栓接护路悬赏，或在站台购入专用车票；天鼓禁炉和九尾镜宫的大妖分别有 22%、18% 概率掉落整本极品秘籍，必须活着带回才能研习。票在登车时验销。</p><h3>斗法与破招</h3><p>Q 连按三式，E 挑空后可接爪刃、雷经或御剑。按住 Shift 向正面架盾，受击前一瞬起盾可招架回灵。大妖脚下的线形、圆盘和空心环显示下一招的命中范围。Z / X 施放主副功，C 御命器，R 用符；G 开火，Tab 轮换锁敌。修行阵盘内可整备。</p><h3>追猎与渡劫</h3><p>夔牛在北门附近游荡，脚下出现红圈时跃迁躲避。击败它后搜索遗骸取得妖丹。积水中的目标会受到额外雷伤，连续开火会引发积水落雷。高灵压会引来更远处的敌人，也会延长撤离读条。</p><p>洞府可用妖丹和雷灵晶备齐渡劫供物。下一局在中央金色渡劫台开启仪式，留在阵域并避开落雷，完成筑基至金丹的突破。</p><p>探索时镜头跟随人物，剧情交谈时切入固定机位。按住鼠标右键拖动可环绕或改变俯仰，滚轮可拉近拉远；触屏可双指拖动或捏合。◎ 恢复当前区域的默认距离。单击地面寻路；按住左键拖动持续跟随指向，松手停步。点敌人攻击。</p><div class="modalactions">'+btn("close",mode==="raid"?"返回行动":"返回整备区")+'</div>')
 }
@@ -86,7 +93,7 @@ function pause(){if(mode!=="raid"||modal.open||!run.p.hp)return;openPanel("pause
 function mob(kind,x,y){const health=({bull:320,fox:295,echofox:1,grazer:42,stalker:85,rival:82})[kind]||52;return{kind,x,y,hp:health,max:health,cool:1.5,stun:0,flash:0,face:1,walk:0,homeX:x,homeY:y,seed:Math.random()*6}}
 function start(expedition=""){
  if(run)return;
- const origin=mode==="city"?city.area:null;
+ previousFieldProgress="";const origin=mode==="city"?city.area:null;
  const entry=expedition||(mode==="den"?"court":approach),j=Object.hasOwn(journeys,expedition)?journeys[expedition]:null;
  if(expedition&&(!j||!licensed()||panelName!=="fixture"||!atCounter("board")||!saved[j.ticket]||!railService().boarding))return;
  if(!expedition&&(Object.hasOwn(journeys,entry)||!Object.hasOwn(roomLayout,entry)))return;
@@ -136,7 +143,7 @@ function impulse(){let dx=Number(keys.has("d")||keys.has("arrowright"))-Number(k
 function dash(){if(!licensed())return;const r=run;if(!r?.p.hp)return;guardUp();r.duel.buffer=false;if(r.dash>0||r.p.qi<12){notify(r.dash>0?"跃迁重启中":"灵力不足");return}let{dx,dy}=impulse();if(!dx&&!dy&&r.goal){dx=r.goal.x-r.p.x;dy=r.goal.y-r.p.y}if(!dx&&!dy){dx=Math.cos(facing(r.p));dy=Math.sin(facing(r.p))*.61/.8}let l=Math.hypot(dx,dy)||1;const a={...r.p};endSearch();pose(r.p,"dash",.42);r.slide={t:.19,dx:dx/l*(490-Math.min(115,bagWeight()*3)),dy:dy/l*(370-Math.min(85,bagWeight()*2)),ghost:0};r.goal=null;r.p.qi-=12;r.inv=.5;r.dash=2;fx(a,r.p,"#c7f5ff");beep(480,.12)}
 function med(){const r=run;if(!r?.p.hp)return;if(!r.meds||r.p.hp>=100){notify(r.meds?"气血充盈":"回春丹已用尽");return}endSearch();pose(r.p,"heal",.75);r.meds--;r.p.hp=Math.min(100,r.p.hp+40+(saved.origin.root==="wood"?6:0));pop(r.p,"回春","#b1ffc8");worldAudio.foley("ceramic")}
 const radius=74;
-function anchors(){return [...run.nodes.filter(n=>!n.taken&&!n.concealed),...run.rooms[run.room].sites]}
+function anchors(){return [...run.nodes.filter(n=>!n.taken&&!n.concealed),...fieldSites()]}
 function nearby(){return anchors().filter(a=>dist(run.p,a)<radius&&clearLine(run.p,a)).sort((a,b)=>dist(a,run.p)-dist(b,run.p))[0]}
 const interactions={gate:"启动撤离阵",altar:"启动渡劫",chest:"搜索矿箱",remains:"剥取妖丹",scrap:"搜取残骸"};
 function interact(node){
@@ -190,8 +197,9 @@ function update(dt,searchDelta=dt){
 }
 function updateHud(){if(!run)return;combatHud();const r=run,p=r.p,near=nearby();updateVitals(r);
  $("#pressure").textContent=pressure();$("#risk").textContent=pressure()>24?"追猎活跃":"信号微弱";$("#bagCount").textContent=bagWeight()+"/"+capacity();$("#medCount").textContent=r.meds;$("#clock").textContent=String(Math.floor(r.time/60)).padStart(2,"0")+":"+String(Math.floor(r.time%60)).padStart(2,"0");
- $("#objective").textContent=r.rite?(r.rite.t<=0?"击破阵中心魔":"渡劫 · "+Math.ceil(r.rite.t)+" 秒"):r.room==="northRidge"?"顺读三座风标 · "+(r.windStep||0)+"/3":r.room==="southShoal"?(r.valveLog?"沿归航灯撤回":"校正东滩旧阀"):r.room==="reedbank"?(stage("fang")==="active"?(r.silenced||r.kills?"护网有了结果，回西南渡灯撤离":"猎径向南，查缆向北"):stage("oar")==="active"?"从旧鱼篓沿东滩找回遗桨":saved.origin.phase?"沿北堤寻铃，带回拓印":"补网筐在西滩，渡灯在西南"):r.advanced?"在北镜树坛守阵结婴":r.room==="forest"?(r.foxDown?"携晶体向东岸撤离":"寻枫下经匣，辨镜林真形"):r.trial?"前往前庭渡劫台":r.bag.core?"携妖丹撤离":r.room==="works"?(r.power?"从货梯撤离":"搜密库，启动货梯"):r.room==="garden"?"寻找药材与监造库钥":"搜索补给，选择进区路线";
+ $("#objective").textContent=r.rite?(r.rite.t<=0?"击破阵中心魔":"渡劫 · "+Math.ceil(r.rite.t)+" 秒"):r.room==="northRidge"?"顺读三座风标 · "+(r.windStep||0)+"/3":r.room==="southShoal"?(r.valveLog?"沿归航灯撤回":"校正东滩旧阀"):r.room==="reedbank"?reedObjective(r):r.advanced?"在北镜树坛守阵结婴":r.room==="forest"?(r.foxDown?"携晶体向东岸撤离":"寻枫下经匣，辨镜林真形"):r.trial?"前往前庭渡劫台":r.bag.core?"携妖丹撤离":r.room==="works"?(r.power?"从货梯撤离":"搜密库，启动货梯"):r.room==="garden"?"寻找药材与监造库钥":"搜索补给，选择进区路线";
  if(r.expedition)$("#objective").textContent=journeys[r.expedition].name+" · "+(r.foxDown||r.bossDown?"搜取遗骸，安全撤离":"寻猎封境大妖");
+ observeFieldProgress(r,$("#objective").textContent);
  $("#context").textContent=r.channel?siteTitle(r.channel.a)+"中…":r.search?"蹲姿搜检 · 拖动整理，F 或移动起身":near?"F · "+siteTitle(near):areaHint()
 }
 function resize(){let b=frame.getBoundingClientRect();width=b.width;height=b.height;const d=Math.min(devicePixelRatio||1,2);world.width=Math.round(width*d);world.height=Math.round(height*d);ctx.setTransform(d,0,0,d,0,0)}
@@ -223,7 +231,7 @@ function drawRaid(){
   ellipse(pool.x,pool.y,pool.w,pool.h,"#65dbd222",true);
   for(let i=0;i<4;i++){let phase=(time*.35+i*.23)%1;ellipse(pool.x+Math.sin(i*13)*pool.w*.56,pool.y+Math.cos(i*7)*pool.h*.56,5+phase*12,1+phase*3,"rgba(158,234,218,"+((1-phase)*.4)+")")}
  }
- for(const site of r.rooms[r.room].sites)drawSite(site);
+ for(const site of fieldSites(r))drawSite(site);
  for(const m of r.mobs)if(m.hp&&m.cast)drawOmen(m.cast);for(const a of r.duel.omens)drawOmen(a);
  for(const h of r.hazards){ellipse(h.x,h.y,h.size,h.size*.61,"#ff66494d",true);ellipse(h.x,h.y,h.size,h.size*.61,"#ff966b",false,2);if(h.t>0)ellipse(h.x,h.y,h.size*(1-h.t/h.max),h.size*.61*(1-h.t/h.max),"#ffd28d",false,2);else{ctx.strokeStyle="#e7fffb";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(h.x+45,h.y-380);ctx.lineTo(h.x-14,h.y-119);ctx.lineTo(h.x+12,h.y-132);ctx.lineTo(h.x,h.y);ctx.stroke();glow(h.x,h.y,88,"#c8ffffb0")}}
  if(!spatial3D){const objs=[...r.nodes.map(a=>({...a,role:"node"})),...r.mobs.filter(a=>a.hp>0),{...p,kind:"player"}].sort((a,b)=>a.y-b.y);
@@ -313,6 +321,8 @@ document.addEventListener("pointerdown",e=>{if(!wideToolbar.matches&&orbitMenu.o
 orbitMenu.addEventListener("keydown",e=>{if(e.key==="Escape"&&orbitMenu.open){e.preventDefault();e.stopPropagation();orbitMenu.open=false;orbitMenu.querySelector("summary").focus()}});
 function action(a){
  if(run?.defeatAt!=null&&a!=="sound")return;
+ if(journeyAction(a))return;
+ if(panelName==="title"||panelName==="loadMenu"&&!key)return;
  if(folioAction(a)||conversationAction(a)||kitAction(a)||valleyAction(a))return;
  if(a.startsWith("surveyWalk:")&&run&&surveyFields[run.room]&&panelName==="surveyMap"){
   const s=run.rooms[run.room].sites[Number(a.slice(11))];if(s){closePanel();if(dist(run.p,s)<radius&&clearLine(run.p,s))interact(s);else setDestination(run,run.p,s,s)}return
@@ -348,7 +358,7 @@ function action(a){
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&!b.disabled)action(b.dataset.act)});
 $("#closeModal").onclick=closePanel;modal.addEventListener("cancel",e=>{e.preventDefault();closePanel()});modal.addEventListener("click",e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closePanel()}});
-window.addEventListener("keydown",e=>{if(run?.defeatAt!=null)return;let k=e.key.toLowerCase();if(folioKey(e,k))return;if(modal.open){if(panelName==="dialogue"&&k==="f"&&!e.repeat){e.preventDefault();conversationAction("speechNext");return}if((k==="b"&&["safeBag","pack"].includes(panelName)||k==="escape"&&["prologue","dialogue"].includes(panelName))&&!e.repeat){e.preventDefault();closePanel()}return}if(k==="b"&&!run&&!e.repeat){openKit();return}if(k==="l"&&!e.repeat){journal(contracts[activeQuest()]?.line);return}if(mode==="home")return;
+window.addEventListener("keydown",e=>{if(run?.defeatAt!=null)return;let k=e.key.toLowerCase();if(folioKey(e,k))return;if(modal.open){if(panelName==="dialogue"&&k==="f"&&!e.repeat){e.preventDefault();conversationAction("speechNext");return}if((k==="b"&&["safeBag","pack"].includes(panelName)||k==="escape"&&["prologue","dialogue"].includes(panelName))&&!e.repeat){e.preventDefault();closePanel()}return}if(k==="b"&&!run&&!e.repeat){openKit();return}if(k==="l"&&!e.repeat){journal(contracts[activeQuest()]?.line);return}if(k==="escape"&&!run&&!e.repeat){e.preventDefault();saveMenu();return}if(mode==="home")return;
  if(mode==="city"){if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();keys.add(k);if(!e.repeat){if(k==="f")interactCity(nearestCitizen());if(k==="m")cityDirectory()}return}
  if(mode==="den"){if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();keys.add(k);if(k==="f"&&!e.repeat)selectFacility(nearestStation());return}
  if(k==="tab"){e.preventDefault();if(!e.repeat)cycleTarget();return}
@@ -402,11 +412,21 @@ world.addEventListener("pointerup",e=>{if(e.pointerType==="touch")clickWorld(e)}
 world.addEventListener("pointermove",e=>{if(run)aimAt=worldPos(e);if(march?.id===e.pointerId){march.x=e.clientX;march.y=e.clientY;if(Math.hypot(march.x-march.initialX,march.y-march.initialY)>4)march.drag=true}});for(const type of ["pointerup","pointercancel","lostpointercapture"])world.addEventListener(type,endMarch);window.addEventListener("pointerup",()=>pointerHeld=false);world.addEventListener("pointercancel",()=>pointerHeld=false);
 const stick=$("#stick");let stickId=null;function setStick(e){const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,l=Math.hypot(x,y),f=l>25?25/l:1;joy={x:x*f/25,y:y*f/25};stick.firstElementChild.style.transform="translate("+x*f+"px,"+y*f+"px)"}
 stick.onpointerdown=e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e)};stick.onpointermove=e=>{if(e.pointerId===stickId)setStick(e)};stick.onlostpointercapture=()=>{stickId=null;joy={x:0,y:0};stick.firstElementChild.style.transform=""};
-document.addEventListener("visibilitychange",()=>{if(document.hidden){resetInput();pause()}});window.addEventListener("blur",()=>{resetInput();if(mode==="raid")pause()});window.addEventListener("resize",resize);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(!run)save();resetInput();pause()}});window.addEventListener("blur",()=>{resetInput();if(mode==="raid")pause()});window.addEventListener("resize",resize);
 initDiorama(frame,world);Art.mount();chooseApproach("garden");resize();
 const sceneLink=startData&&launchParams.get("slot")===requestedSlot?launchParams.get("scene"):null;
 const firstArea=Object.hasOwn(roomsCity,sceneLink)?sceneLink:(startData?saved.origin.settlement:"cottage");
 enterCity(licensed()||["hill","village","cottage"].includes(firstArea)?firstArea:"village");
-if(!startData)showPrologue();
-else if(interrupted)notify(licensed()?"上次行动信号中断 · 可在洞府静养修复":"摆渡人已接你回村，上次携带的货物遗失了");
+if(startData&&!sceneLink)restorePosition(startData);
+if(loadingManual)useJourney(newJourneySlot());
+savingEnabled=true;
+if(!startData){
+ if(launchParams.get("start")==="new")startNewJourney();else journeyTitle();
+}else{
+ save();
+ if(saved.prologuePending)showPrologue();
+}
+window.addEventListener("pagehide",()=>{if(!run)save()});
+setInterval(()=>{if(!document.hidden&&!run&&key)save()},30000);
+if(interrupted)notify(licensed()?"上次行动信号中断 · 可在洞府静养修复":"摆渡人已接你回村，上次携带的货物遗失了");
 requestAnimationFrame(loop);

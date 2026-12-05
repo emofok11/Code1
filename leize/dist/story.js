@@ -28,7 +28,21 @@ function readStory(raw){
 }
 function stage(id){return saved.story.log[id]?.state||""}
 function obtainable(id){const q=contracts[id];return !stage(id)&&(["origins","riverwork","pilgrim"].includes(q.line)?!saved.origin.legacy:licensed())&&(!q.after||stage(q.after)==="done")&&(q.requires||[]).every(k=>stage(k)==="done")&&discipleLevel()>=(q.level||1)}
-function met(id,g){return g.item?(saved[g.item]||0)>=g.count:!!saved.story.log[id]?.flags[g.id]}
+function questItems(id){
+ return (saved[id]||0)+(saved.kit?.carry||[]).reduce((sum,p)=>sum+(p.id===id?p.qty:0),0);
+}
+function handOverItem(id,quantity){
+ let remaining=quantity;
+ for(const piece of [...saved.kit.carry]){
+  if(piece.id!==id)continue;
+  const count=Math.min(remaining,piece.qty);
+  unlinkPiece("bag",piece,count);
+  remaining-=count;
+  if(!remaining)return;
+ }
+ saved[id]-=remaining;
+}
+function met(id,g){return g.item?questItems(g.item)>=g.count:!!saved.story.log[id]?.flags[g.id]}
 function ready(id){return stage(id)==="active"&&contracts[id].goals.every(g=>met(id,g))}
 function recordFact(flag,persist=true){
  let changed=false;
@@ -38,14 +52,13 @@ function recordFact(flag,persist=true){
  if(changed){if(persist)save();if(mode==="city")refreshCityHud(true)}
  return changed
 }
-function goalText(id,g){return g.item?"交付"+names[g.item]+"　"+Math.min(saved[g.item]||0,g.count)+"/"+g.count:g.label}
+function goalText(id,g){return g.item?"交付"+names[g.item]+"　"+Math.min(questItems(g.item),g.count)+"/"+g.count:g.label}
 function rewardText(q){
  const labels={coins:"灵铢",meds:"回春丹",...names};
  return Object.entries(q.reward).map(([k,v])=>labels[k]+" ×"+v).join("、")+"、历练 +"+(q.xp||18)+(q.perk?"；"+q.perk:"")
 }
 function targetFor(id){
  const q=contracts[id];if(!q)return "officer";
- if(stage(id)==="active"&&!run&&!saved.origin.phase&&carriedGoal(nextGoal(id)))return "cottageChest";
  return !stage(id)||ready(id)?q.giver:q.goals.find(g=>!met(id,g))?.where||q.giver
 }
 function activeQuest(){
@@ -54,14 +67,14 @@ function activeQuest(){
 }
 function acceptQuest(id){
  const q=contracts[id];if(!q||!atCounter(q.giver)||!obtainable(id))return;
- saved.story.log[id]={state:"active",flags:{}};if(id==="bridgeOath"&&saved.origin.bell)saved.story.log[id].flags.bellprint=true;saved.story.tracked=id;save();beep(660,.12);showQuestResponse(id,"accepted")
+ saved.story.log[id]={state:"active",flags:{}};if(id==="bridgeOath"&&saved.origin.bell)saved.story.log[id].flags.bellprint=true;saved.story.tracked=id;save();beep(660,.12);showQuestResponse(id,"accepted");signalQuestUpdate("已接取 · "+q.title)
 }
 function deliverQuest(id){
- const q=contracts[id];if(!q||!atCounter(q.giver)||!ready(id))return;
- for(const g of q.goals){if(g.item)saved[g.item]-=g.count}
+ const q=contracts[id];if(run||!q||!atCounter(q.giver)||!ready(id))return;
+ for(const g of q.goals){if(g.item)handOverItem(g.item,g.count)}
  for(const [k,n] of Object.entries(q.reward))saved[k]+=n;
  awardTraining(id,q);saved.story.log[id].state="done";document.body.dataset.phase=saved.origin.phase;refreshCityHud(true);if(saved.story.tracked===id)saved.story.tracked="";
- save();beep(840,.22);showQuestResponse(id,"delivered")
+ save();beep(840,.22);showQuestResponse(id,"delivered");signalQuestUpdate("已完成 · "+q.title)
 }
 function journal(line){const id=activeQuest();questFolio("open",id&&(!line||contracts[id].line===line)?id:"",line)}
 function storyExtract(success,r){
@@ -70,3 +83,28 @@ function storyExtract(success,r){
  if(r.channelExit==="lift"&&r.silentPower&&r.bag.plate>0)recordFact("liftTest",false)
 }
 
+
+let pendingQuestUpdate="",questUpdateTimer,previousCityProgress="",previousFieldProgress="";
+function signalQuestUpdate(text){
+ pendingQuestUpdate=text;
+ if(!modal.open)displayQuestUpdate();
+}
+function displayQuestUpdate(){
+ if(!pendingQuestUpdate||modal.open)return;
+ const tracker=document.querySelector(run?".mission":".city-log");
+ const status=tracker.querySelector(".quest-update");
+ document.querySelectorAll(".quest-changed").forEach(el=>el.classList.remove("quest-changed"));
+ status.textContent=pendingQuestUpdate;pendingQuestUpdate="";
+ clearTimeout(questUpdateTimer);
+ void tracker.offsetWidth;tracker.classList.add("quest-changed");
+ questUpdateTimer=setTimeout(()=>{tracker.classList.remove("quest-changed");status.textContent=""},6500);
+}
+function observeCityProgress(id,hint){
+ const signature=id+"|"+hint;
+ if(previousCityProgress&&previousCityProgress!==signature&&id&&stage(id)==="active"&&previousCityProgress.startsWith(id+"|"))signalQuestUpdate(hint);
+ previousCityProgress=signature;
+}
+function observeFieldProgress(r,text){
+ if(r.room==="reedbank"&&previousFieldProgress&&text!==previousFieldProgress)signalQuestUpdate(text);
+ previousFieldProgress=r.room==="reedbank"?text:"";
+}
