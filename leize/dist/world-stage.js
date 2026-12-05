@@ -33,7 +33,7 @@ function renderStage(){
   if(run.duel.lure)actors.push(actorAt("hero","lure",run.duel.lure,64))
  }
  const layout=mode==="city"?roomsCity[id]:id==="den"?denLayout:roomLayout[id];
- return renderDiorama({scene:journeys[id]?.base||id,layout,view,width,height,actors,focus:p,time,props})
+ return renderDiorama({scene:journeys[id]?.base||id,expedition:run?.expedition,layout:journeys[id]?roomLayout[journeys[id].base]:layout,view,width,height,actors,focus:p,time,props})
 }
 function eventXY(e){const b=world.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
 function projectPaintedActor(x,y,z=0){

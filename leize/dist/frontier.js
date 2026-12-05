@@ -27,9 +27,16 @@ function refreshRailBoard(){
   const j=journeys[button.dataset.act.split(":")[1]];button.disabled=!saved[j.ticket]||!rail.boarding
  }
 }
+const sanctuaryPlan={
+ furnace:{x:795,y:307,radius:92,pillars:[[696,315],[894,315]]},
+ shrine:{x:824,y:434,radius:100,pillars:[[782,376],[866,376]]}
+};
 function prepareExpedition(r,id){
  const j=journeys[id],room=r.rooms[j.base];r.expedition=id;r.rooms={[id]:room,court:r.rooms.court};
- roomLayout[id]=roomLayout[j.base];roomNames[id]=j.name;roomArt[id]=roomArt[j.base];scenery[id]=scenery[j.base];
+ const base=roomLayout[j.base],plan=sanctuaryPlan[id];
+ const footprints=plan.pillars.map(([x,y])=>[[x-13,y-8],[x+13,y-8],[x+13,y+8],[x-13,y+8]]);
+ if(id==="furnace")footprints.push([[plan.x-35,plan.y-145],[plan.x+35,plan.y-145],[plan.x+35,plan.y-100],[plan.x-35,plan.y-100]]);
+ roomLayout[id]={...base,blocks:[...base.blocks,...footprints]};roomNames[id]=j.name;roomArt[id]=roomArt[j.base];scenery[id]=scenery[j.base];
  room.sites=room.sites.filter(a=>!["passage","mirrorAltar","echoGate","cityRoad"].includes(a.type));
  if(id==="furnace"){room.mobs.push(mob("bull",795,307));room.nodes.push(createContainer("circuit",704,450,["folio","chip"],"禁炉封存匣"))}
  if(id==="shrine")room.nodes.push(createContainer("scripture",forestSpots.cache.x+65,forestSpots.cache.y+10,["folio","jade"],"镜主藏书匣"));

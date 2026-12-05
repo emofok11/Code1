@@ -154,7 +154,7 @@ function areaHint(){if(run.room==="northRidge")return "西坡 → 主哨 → 东
  if(run.room==="works")return run.power?"货梯已通电，可从东侧撤离。":"检修箱找熔断芯，配电台可启用货梯。";
  return "西侧药圃搜药找钥，东侧机坊夺宝撤离。"
 }
-function itinerary(){if(run?.expedition){const j=journeys[run.expedition];openPanel("railMap","封境 / 单程专列","<h2>"+j.name+"</h2><p>"+(run.expedition==="furnace"?"独立炉膛从西南入场。东北配电台启梯，东南货梯撤回。":"列车在西侧林口停靠。镜主栖于中央，东岸青玉信标撤回。")+"</p>"+btn("close","收起路线图"));return}if(surveyFields[run?.room]){surveyMap();return}if(run?.room==="reedbank"){openAtlas("reedbank");return}
+function itinerary(){if(run?.expedition){expeditionMap();return}if(surveyFields[run?.room]){surveyMap();return}if(run?.room==="reedbank"){openAtlas("reedbank");return}
  openPanel("map","LEIZE / 路线图",'<h2>山海禁区通路</h2><p>当前区域 · '+(roomNames[run?.room]||"行动整备")+'</p><div class="route-grid"><div><b>百草药圃</b><small>低危 · 药材、库钥</small></div><i>⇄ 检修暗道 ⇄</i><div><b>荒废机造坊</b><small>高危 · 密库、货梯</small></div><div class="junction">西栈道　↖　　　　↗　东侧门</div><div class="court"><b>雷泽前庭</b><small>夔牛、渡劫台、南门撤离阵</small></div></div><p>普通野外自南关或东堤出城，青丘数据林从药圃西缘的林际栈道进出。专列只开往凭票封境。西枫经匣产出残页；北镜树坛辨伪，东岸青玉台撤离。</p><p><b>药圃搜索路线</b><br>西畦沿石路到药庐找药笺，可转入青丘。中路绕苗圃到温室取库钥。东路穿溪桥搜养护箱，绕开巡兽后沿检修暗道进机坊。</p><p>监造私匣的钥匙可开启机坊密库。携带熔断芯可安静启动货梯，强接电源会引来守卫。各区间可往返，已翻开的容器保留原物。</p>'+btn("close","收起路线图"))
 }
 function drawSite(a){
@@ -172,6 +172,9 @@ function drawChest(n){
 }
 let gardenRadarRoutes;
 function drawRadar(){
+ const legend=document.querySelector(".mapfoot .diamond")?.parentElement;
+ if(legend){const next=run?.expedition?"首领栖地":"渡劫台";if(legend.lastChild?.textContent!==next)legend.lastChild.textContent=next}
+ if(run?.expedition){paintExpeditionChart(rg,340,156,run,false);return}
  const layout=run?activeFloor():roomLayout[approach]||roomLayout.court;const edge=layout.edge;
  const xs=edge.map(p=>p[0]),ys=edge.map(p=>p[1]),xmin=Math.min(...xs)-30,ymin=Math.min(...ys)-28;
  const sx=340/(Math.max(...xs)-xmin+30),sy=156/(Math.max(...ys)-ymin+28);

@@ -573,6 +573,36 @@ const fieldMesh = (() => {
    }
   }
  }
+ // Set dressing shares its pillar footprints with the collision survey.
+ function sanctuarySet(m,id){
+  const hot=id==="furnace",c=sanctuaryPlan[id],accent=hot?"#ffbc65":"#99eed7";
+  const metal=hot?"#8b633d":"#60827a",old=m.material;m.material=35;
+  for(const radius of [c.radius*.69,c.radius]){
+   ring(m,c.x,c.y,1.1,radius,1.25,metal,false,0,48);
+   inlay(m,c.x,c.y,1.3,radius,hot?"#b58351":"#82a89c")
+  }
+  for(const [x,y] of c.pillars){
+   const h=hot?58:78;
+   m.box(x,y,0,25,16,5,"#777e72");m.box(x,y,5,21,13,6,metal);
+   m.box(x,y,11,15,10,h-8,hot?"#555956":"#536761");
+   for(const z of [20,h-12,h-4]){
+    m.box(x,y,z,19,13,3.6,metal);m.box(x,y,z+3.6,17,11,2.4,accent);
+   }
+   gable(m,x,y,h+3,32,20,8,hot?"#5d5b52":"#526b68");
+  }
+  if(hot){
+   // The furnace rises behind the fighting ring, away from its open approach.
+   const fy=c.y-123;
+   m.cyl(c.x,fy,-47,54,38,50,"#535b52",12);
+   m.cyl(c.x,fy,3,48,33,6,"#777868",12);
+   furnace(m,c.x,fy,9,38,64);gable(m,c.x,fy,83,100,60,18,"#60584f");
+  }else{
+   const [left,right]=c.pillars,gy=left[1],gx=(left[0]+right[0])/2,span=right[0]-left[0];
+   m.box(gx,gy,74,span+17,13,10,metal);gable(m,gx,gy,84,span+37,35,14,"#506e70");
+   mirrors(m,gx,gy,47,25,0);m.box(gx,gy+6,78,span*.6,2,2,accent);
+  }
+  m.material=old
+ }
  function build(scene,layout,m){
   const scenes={court,garden,works,forest};if(!Object.hasOwn(scenes,scene))return false;
   scenes[scene](m);if(scene!=="garden")pathDress(m,layout,scene);
@@ -589,7 +619,7 @@ const fieldMesh = (() => {
   }
   return true;
  }
- return {build,herb,crystal,ring,inlay,lantern,drum,furnace,mirrors,yardCrate};
+ return {build,sanctuarySet,herb,crystal,ring,inlay,lantern,drum,furnace,mirrors,yardCrate};
 })();
 
 function buildFieldModels(scene,layout,m){return fieldMesh.build(scene,layout,m)}

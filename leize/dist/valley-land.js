@@ -343,6 +343,13 @@ function buildRiverBasin(m,insideCottage=false){
   else house(...r,[54,69,52][i],false,i===0?6:4)
  }
  for(const [i,[x,y,w,d]] of riverHouses.hill.entries())house(x-600,y-360,w,d,[56,76,54][i],true,i===1?6:4);
+ // Weathered guide lights at the boathouses, anchored inside existing building footprints.
+ for(const [i,[x,y,w,d]] of riverHouses.village.entries()){
+  if(insideCottage&&i===1)continue;
+  const xx=x+w*.32,yy=y+d*.48;
+  mat(35,()=>{m.box(xx,yy,27,5,6,17,"#665a43");m.box(xx,yy+3,28,9,7,2,"#887755");
+   m.cyl(xx,yy+3,30,4.2,3,6,"#ffc273",8);m.box(xx,yy+3,36,11,8,2,"#665b47")});
+ }
  // Stepped paddies follow the contour of the western bank, with a low drystone retaining face.
  function terrace(cx,cy,w,d,count){
   for(let j=0;j<count;j++){const row=[];for(let i=0;i<=13;i++){

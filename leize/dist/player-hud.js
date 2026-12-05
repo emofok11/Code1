@@ -97,11 +97,11 @@ function refreshSkillBar(r){
    const badge=el.querySelector("kbd");
    const label=document.createElement("span"),detail=document.createElement("small"),copy=document.createElement("span");
    label.textContent=s.name;copy.className="move-copy";copy.append(label,detail);
-   el.replaceChildren(badge,copy);el.classList.add("move-key");
+   const emblem=document.createElement("i");emblem.className="move-icon";emblem.innerHTML=skillIcon(s);el.replaceChildren(badge,emblem,copy);el.classList.add("move-key");
    el.title=s.key+" · "+s.name+"｜"+s.info+" "+(s.id==="seal"?"每次消耗 1 枚":skillCost(s))+(s.cd?"，冷却 "+Number(s.cd.toFixed(2))+" 秒":"");
    return {s,el,detail};
   });
-  document.querySelector('.actionbar [data-act="sub"]').hidden=!barMoves.some(({s})=>s.id==="sub");
+  for(const id of ["main","sub"])document.querySelector('.actionbar [data-act="'+id+'"]').hidden=!barMoves.some(({s})=>s.id===id);
  }
  for(const {s,el,detail} of barMoves){
   const state=skillReadiness(s,r);

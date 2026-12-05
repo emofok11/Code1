@@ -183,6 +183,10 @@ const diorama=(()=>{
    float glint=exp(-abs(point.y-648.-sin(point.x*.036)*5.)*.043)*(.3+.7*noise(floor(point.xy/vec2(4.,1.3))));
    shaded=tileColor*(.76+.24*grout)+vec3(.32,.22,.105)*glint;
   }
+  // Muted leaf and stone washes leave the native character sprites and emissive lines crisp.
+  float pigment=dot(shaded,vec3(.26,.60,.14));
+  shaded=mix(shaded,vec3(pigment),.105);
+  shaded*=mix(vec3(.965,.987,1.015),vec3(1.045,1.018,.966),smoothstep(.18,.84,sun));
   for(int i=0;i<6;i++){if(i>=lampCount)break;vec3 l=lampPos[i]-point;float rr=dot(l,l);
    shaded+=lampColor[i]*exp(-rr/9400.)*(.06+.24*max(0.,dot(norm,normalize(l+vec3(.01)))))*(.33+paint);}
   float emissive=smoothstep(.76,1.,max(max(paint.r,paint.g),paint.b));
@@ -365,7 +369,7 @@ const diorama=(()=>{
   }
   if(first>=0)gl.drawArrays(gl.TRIANGLES,first,end-first)
  }
- function sceneMesh(scene,layout){
+ function sceneMesh(scene,layout,expedition){
   const m=new SolidMesh();
   if(valleyViewOrigin(scene))buildRiverBasin(m,scene==="cottage");else{
   const outdoor=["southShoal","street","southWard","eastWard","court","garden","forest"].includes(scene),soil=["forest","garden"].includes(scene);
@@ -419,6 +423,7 @@ const diorama=(()=>{
   }
   m.material=0;
   if(!buildCityModels(scene,layout,m))buildFieldModels(scene,layout,m);
+  if(expedition)fieldMesh.sanctuarySet(m,expedition);
   if(postRoads[scene]){joinPostLandscape(m,scene);renderPostRoad(m,scene,postRoads[scene].origin)}
   }
 
@@ -442,7 +447,7 @@ const diorama=(()=>{
  }
  function uniforms(p,haze){const a=shot;gl.uniform4f(p.orbit,a.c,a.s,a.sp,a.cp);gl.uniform4f(p.lens,2*a.f/a.w,2*a.f/a.h,a.dist,far);gl.uniform3fv(p.haze,haze)}
 
- function render({scene,layout,view,width,height,actors,focus,time,props}){
+ function render({scene,expedition,layout,view,width,height,actors,focus,time,props}){
   if(!ready||!width||!height)return false;
   const ownerOrigin=valleyViewOrigin(scene)||postRoads[scene]?.origin||[0,0],wx=ownerOrigin[0]+focus.x;
   // Region ownership changes at the boundary. The scenery changes earlier, beyond the
@@ -451,8 +456,8 @@ const diorama=(()=>{
   const baseOrigin=postRoads[tile]?.origin||[0,0];
   const origin=[ownerOrigin[0]-baseOrigin[0],ownerOrigin[1]-baseOrigin[1]];
   const horizon=postRoads[tile]?1-Math.min(1,Math.max(0,((wx-postRoads[tile].seam)*postRoads[tile].dir-25)/460)):0;
-  const modelKey=valleyOrigins[tile]?"riverBasin/"+Number(winchNeeded()):scene==="den"?"den/"+saved.estate.built.join(","):tile;
-  const s=cache.get(modelKey)||sceneMesh(tile,tile===scene?layout:valleyArea(tile));if(!cache.has(modelKey)){cache.set(modelKey,s);if(cache.size>3){const key=cache.keys().next().value;gl.deleteBuffer(cache.get(key).buffer);gl.deleteBuffer(cache.get(key).propBuffer);gl.deleteBuffer(cache.get(key).panels.buffer);cache.delete(key)}}
+  const modelKey=expedition|| (valleyOrigins[tile]?"riverBasin/"+Number(winchNeeded()):scene==="den"?"den/"+saved.estate.built.join(","):tile);
+  const s=cache.get(modelKey)||sceneMesh(tile,tile===scene?layout:valleyArea(tile),expedition);if(!cache.has(modelKey)){cache.set(modelKey,s);if(cache.size>3){const key=cache.keys().next().value;gl.deleteBuffer(cache.get(key).buffer);gl.deleteBuffer(cache.get(key).propBuffer);gl.deleteBuffer(cache.get(key).panels.buffer);cache.delete(key)}}
   if(!s.sceneArt){
    const valley=!!valleyViewOrigin(tile);
    s.sceneArt=[...new Set([worldImages.details,worldImages.floors,valley||postRoads[tile]?worldImages.valleyVista:worldImages.sky,

@@ -73,10 +73,10 @@ function castManual(slot){if(!saved.origin.phase||(!licensed()&&slot))return;
  if(id==="crescent"){move(r.p,Math.cos(facing(r.p))*38,Math.sin(facing(r.p))*23);pose(r.p,"launcher",.42);for(const a of headingTargets(122)){const air=a.air>0;cueStrike(a,air?46:30,"#efcb9b","crescent");if(air&&saved.practice.arm==="claw")r.p.qi=Math.min(qiMax(),r.p.qi+6);if(!isGreatBeast(a))a.air=air&&bond?1.1:.45;breakCast(a,.35)}}
  if(id==="phantom")makeLure(bond?6:3.6);
  if(id==="pulse"){const targets=targetsIn(180);for(const a of targets){cueStrike(a,23,"#8ee3d4","pulse");breakCast(a,.9);if(!isGreatBeast(a))move(a,(a.x-r.p.x)*.24,(a.y-r.p.y)*.24)}if(bond&&targets.length)d.brace=65}
- flashRune(m.glyph,"#e6d3a6");worldAudio.foley(({thunder:"bolt",stormbook:"bolt",pulse:"scan",crescent:"rise"})[id]||id,.72)
+ flashRune(m.glyph,"#e6d3a6",m.name);worldAudio.foley(({thunder:"bolt",stormbook:"bolt",pulse:"scan",crescent:"rise"})[id]||id,.72)
 }
 function makeLure(t){run.duel.lure={x:run.p.x,y:run.p.y,t,hp:9999,kind:"lure"};run.hidden=Math.max(run.hidden,t*.7)}
-function flashRune(glyph,color){const d=run.duel;d.rune={glyph,color,t:.6}}
+function flashRune(glyph,color,name){const d=run.duel;d.rune={glyph,color,t:.6};if(name)d.verse={name,end:run.clock+1.05}}
 function invokeRelic(){if(!licensed())return;
  if(!combatReady())return;const r=run,d=r.duel,p=saved.practice,id=p.artifact;
  if(d.relic>0||r.p.qi<18){notify(d.relic>0?"命器尚在回转":"御器需要 18 灵力");return}
@@ -84,7 +84,7 @@ function invokeRelic(){if(!licensed())return;
  if(id==="sword"){const foes=targetsIn(290).sort((a,b)=>(b.air||0)-(a.air||0)||dist(a,r.p)-dist(b,r.p));for(let i=0;i<2+lv&&foes.some(m=>m.hp>0);i++){const live=foes.filter(m=>m.hp>0);cueStrike(live[i%live.length],18+lv*2,"#f2d999","edge")}}
  if(id==="mirror"){makeLure(4+lv);d.scan=4+lv}
  if(id==="shell"){r.guard=Math.max(r.guard,2+lv*.7);d.brace=65}
- emitTechnique(id==="sword"?"storm":id==="mirror"?"mirror":"pulse");pose(r.p,"relic",.7);flashRune(artifacts[id].glyph,"#edc67f");worldAudio.foley(({sword:"rise",mirror:"moonbook",shell:"shell"})[id])
+ emitTechnique(id==="sword"?"storm":id==="mirror"?"mirror":"pulse");pose(r.p,"relic",.7);flashRune(artifacts[id].glyph,"#edc67f",artifacts[id].name);worldAudio.foley(({sword:"rise",mirror:"moonbook",shell:"shell"})[id])
 }
 function castSeal(){if(!licensed())return;
  if(!combatReady())return;const r=run,d=r.duel,type=r.sealType;
@@ -93,7 +93,7 @@ function castSeal(){if(!licensed())return;
  if(type==="mist"){r.hidden=Math.max(r.hidden,3.5);r.noise=0}
  if(type==="spark")for(const m of targetsIn(210)){cueStrike(m,wet(m)?46:30,"#a2e7ff","thunder");breakCast(m,.9)}
  if(type==="calm"){d.scan=7;for(const m of targetsIn(260).filter(m=>m.kind!=="rival")){if(m.kind==="echofox")m.hp=0;else breakCast(m,2.1)}}
- emitTechnique(type==="spark"?"storm":type==="mist"?"mirror":"pulse");pose(r.p,"talisman",.6);flashRune(seals[type].glyph,type==="spark"?"#a8eaff":"#e4c998");worldAudio.foley(({spark:"bolt",mist:"phantom",calm:"breath"})[type]);updateHud()
+ emitTechnique(type==="spark"?"storm":type==="mist"?"mirror":"pulse");pose(r.p,"talisman",.6);flashRune(seals[type].glyph,type==="spark"?"#a8eaff":"#e4c998",seals[type].name);worldAudio.foley(({spark:"bolt",mist:"phantom",calm:"breath"})[type]);updateHud()
 }
 function duelTick(dt){
  const d=run.duel;if(d.swing&&(d.swing.left-=dt)<=0){const q=d.swing;d.swing=null;resolveSwing(q.step,q.launch,q.angle)}
@@ -109,7 +109,26 @@ function combatHud(){
  refreshSkillBar(r);
  const boss=r.mobs.find(m=>m.hp&&m.innerDemon)||r.mobs.find(m=>m.hp&&isGreatBeast(m)&&(m.cast||dist(m,r.p)<245||m.alertUntil>r.clock));
  const bar=$("#bossMeter");bar.hidden=!boss;
- if(boss){label("bossTitle",(boss.innerDemon?"潮镜心魔":wildlife[boss.kind])+(boss.hp<boss.max*.55?" · 暴走":""));label("bossIntent",boss.cast?boss.cast.name:boss.stun>.3?"破势 · 可追击":boss.innerDemon?"映刃可架，回环贴身避":boss.kind==="fox"?"照镜辨真":"听鼓辨势");$("#bossLife").style.width=100*boss.hp/boss.max+"%"}
+ if(boss){
+  const cast=boss.cast,phase=boss.hp<=boss.max*.55;
+  label("bossTitle",boss.innerDemon?"潮镜心魔":r.expedition?journeys[r.expedition].boss:wildlife[boss.kind]);
+  label("bossPhase",phase?"二相 · 暴走":"一相 · 交锋");
+  label("bossCount",Math.ceil(boss.hp)+" / "+boss.max);
+  $("#bossLife").style.width=100*boss.hp/boss.max+"%";
+  bar.dataset.casting=String(!!cast);
+  label("bossIntent",cast?cast.name:boss.stun>.3?"破势":"");
+  label("bossAdvice",cast?({lane:"侧移避开冲锋线",disc:"离开落点圆阵",ring:"贴身避开外环"}[cast.type])+" · "+Math.max(0,cast.t).toFixed(1)+" 秒":boss.stun>.3?"可追击":"");
+  $("#castProgress").style.width=cast?100*Math.max(0,Math.min(1,1-cast.t/cast.max))+"%":"0%"
+ }
+ const d=r.duel,states=[];
+ function timed(name,seconds){if(seconds>0)states.push(name+" "+Math.ceil(seconds)+"秒")}
+ timed("护身",r.guard);timed("隐匿",r.hidden);timed("照真",d.scan);timed("镜身",d.lure?.t);
+ if(d.fold>0&&d.foldUntil>r.clock)timed("折光 ×"+d.fold,d.foldUntil-r.clock);
+ if(d.block)states.push("架盾中");
+ const verse=$("#techVerse"),visible=d.verse&&r.clock<d.verse.end;
+ verse.hidden=!visible;if(visible&&verse.textContent!==d.verse.name)verse.textContent=d.verse.name;
+ const box=$("#battleEffects"),signature=states.join("|");
+ if(box.dataset.effects!==signature){box.dataset.effects=signature;box.replaceChildren(...states.map(name=>{const tag=document.createElement("span");tag.textContent=name;return tag}))}
 
 }
 function drawRune(){
