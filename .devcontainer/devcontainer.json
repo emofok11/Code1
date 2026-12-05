@@ -1,0 +1,14 @@
+{
+  "name": "赛博山海经 · 浏览器试玩",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "forwardPorts": [
+    8000
+  ],
+  "portsAttributes": {
+    "8000": {
+      "label": "赛博山海经试玩",
+      "onAutoForward": "silent"
+    }
+  },
+  "postStartCommand": "nohup python3 -m http.server 8000 --bind 127.0.0.1 --directory leize/dist >/tmp/code1-play.log 2>&1 </dev/null &"
+}
