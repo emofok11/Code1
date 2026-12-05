@@ -10,7 +10,11 @@ const ferryDeck={x:1192,y:564,halfLength:74,halfWidth:16,slope:0};
 const archDeck={x:1628,y:376,halfLength:78,halfWidth:18,slope:0};
 const stoneLanes=[{x:1653,y:240,halfLength:73,halfWidth:10,slope:.18},{x:1590,y:500,halfLength:73,halfWidth:10,slope:.18}];
 const bridgeRise=(x,y)=>Math.abs(y-archDeck.y)<=archDeck.halfWidth?Math.max(0,1-Math.pow((x-archDeck.x)/archDeck.halfLength,2))*29:0;
-const valleyHeight=(x,y)=>Math.min(1,Math.max(0,(750-x)/280))*Math.min(1,Math.max(0,(345-y)/345))*76;
+// The monastery and bazaar share a level terrace. The approaches ease down to the river.
+function valleyHeight(x,y){
+ const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+ return 54*ease((x+360)/205)*ease((920-x)/225)*ease((415-y)/140)
+}
 function floorHeight(scene,x,y){
  const o=valleyViewOrigin(scene);return o?valleyHeight(x+o[0],y+o[1])+bridgeRise(x+o[0],y+o[1]):scene==="street"?marketFloorHeight(x,y):0
 }
@@ -45,7 +49,11 @@ const valleyRoads=[
  [31,[[1674,537],[1745,513],[1817,470]]],
  [48,[[172,73],[208,74],[261,83],[307,99],[356,129],[398,151],[465,146],[553,118],[593,85]]],
  [38,[[172,73],[115,64],[57,54],[-3,63]]],[39,[[217,119],[206,92],[212,80],[228,48],[258,7]]],
- [28,[[356,129],[378,154],[398,151]]],[26,[[475,143],[492,188]]]
+ [28,[[356,129],[378,154],[398,151]]],[26,[[475,143],[492,188]]],
+ [40,[[325,243],[346,261],[358,275],[385,273],[411,259],[465,239],[503,208],[531,169],[554,125],[593,85]]],
+ [33,[[348,263],[336,210],[342,170],[356,129]]],
+ [38,[[172,73],[110,83],[55,90],[-19,92],[-110,89]]],
+ [41,[[555,114],[594,98],[628,100],[652,111]]]
 ];
 const valleyArea=id=>roomsCity[id]||roomLayout[id];
 const valleyLinks={hillRoad:{from:"village",to:"hill",x:395,y:403},hillReturn:{from:"hill",to:"village",x:395,y:403},reedRoad:{from:"village",to:"reedbank",x:1192,y:564}};
@@ -64,6 +72,92 @@ roomsCity.hill.blocks.push(riverRect(1223,432,51,24));
 roomsCity.street.blocks.push(riverRect(625,729,51,24));
 const marketFork=citySpot("riverBazaar","青石坊 · 山道集市",958,635);
 roomsCity.hill.spots.push(marketFork);locationIndex.riverBazaar={area:"hill",spot:marketFork};
+// Survey coordinates anchor the eastern post road and western snow pass to their destination maps.
+const postRoads={
+ street:{origin:[1900,-488],seam:1640,dir:1,width:64,points:[[593,85],[588,101],[648,112],[726,104],[832,94],[956,114],[1050,132],[1144,150],[1310,153],[1510,172],[1710,177],[1930,167],[2110,163],[2216,162],[2294,156],[2370,171],[2430,195],[2502,197],[2571,204],[2574,246],[2550,265]]},
+ northRidge:{origin:[-2060,-225],seam:-410,dir:-1,width:52,points:[[172,76],[115,83],[56,90],[-20,92],[-112,89],[-203,74],[-310,65],[-421,70],[-523,80],[-628,95],[-696,111],[-747,113]]}
+};
+function registerPostRoads(){for(const [id,road] of Object.entries(postRoads)){
+ road.line=valleySpline(road.points);
+ for(const [area,origin] of [["hill",valleyOrigins.hill],[id,road.origin]]){
+  const layout=valleyArea(area);
+  (layout.walkways??=[]).push({dir:road.dir,origin,line:road.line,width:road.width,seam:road.seam});
+ }
+}
+}
+function onWalkway(x,y,layout){
+ for(const {origin,line,width,seam,dir} of layout.walkways||[]){
+  const wx=x+origin[0],wy=y+origin[1];
+  if(layout===roomsCity.hill&&!licensed()&&(dir===1?wx>605:wx< -105))continue;
+  for(let i=1;i<line.length;i++){
+   const a=line[i-1],b=line[i];
+   if(wx<Math.min(a[0],b[0])-width/2||wx>Math.max(a[0],b[0])+width/2||wy<Math.min(a[1],b[1])-width*.305||wy>Math.max(a[1],b[1])+width*.305)continue;
+   const dx=b[0]-a[0],dy=(b[1]-a[1])/.61,px=wx-a[0],py=(wy-a[1])/.61;
+   const t=Math.max(0,Math.min(1,(px*dx+py*dy)/(dx*dx+dy*dy||1)));
+   if((px-t*dx)**2+(py-t*dy)**2<(width*.46)**2)return true;
+  }
+ }
+ return false
+}
+function renderPostRoad(m,id,origin=[0,0]){
+ const route=postRoads[id],local=route.line.map(([x,y])=>[x-origin[0],y-origin[1]]);
+ const prior=m.material;
+ // Both map chunks contain the same surveyed verge, wheel tracks, markers and bridge.
+ const external=origin===route.origin;
+ const drawStrip=(width,material,color,z,start,end)=>{
+  const line=local.filter(([x])=>(start==null||x+origin[0]>=start)&&(end==null||x+origin[0]<=end));
+  if(line.length>1)roadRibbon(m,line,width,material,color,z);
+ };
+ if(external)drawStrip(720,49,"#71805d",-.50,id==="street"?1280:-690,id==="street"?2190:-100);
+ drawStrip(route.width+12,55,"#9d967c",1.25);drawStrip(route.width,48,"#bba483",1.58);
+ for(let i=9;i<local.length-4;i+=9){
+  const [x,y]=local[i],wx=x+origin[0];
+  if(id==="street"&&(Math.abs(wx-1050)<110||wx>2190)||id==="northRidge"&&wx< -620)continue;
+  m.material=42;m.box(x,y-route.width*.35,.3,6,5,12,"#a49579");
+  m.material=43;m.box(x,y-route.width*.35,10,9,4,3,"#776349")
+ }
+ if(id==="street"&&!external){
+  for(let j=-10;j<=10;j++){const x=1050+j*8,y=132+j*1.52;
+   m.material=43;m.box(x,y,2.6,8.3,43,2.4,"#997c58",.25);
+   if(j%3===0)for(const s of [-1,1])m.box(x,y+s*20,-6,3.3,3.3,24,"#816749");
+  }
+ }
+ m.material=prior
+}
+function crossingPostRoad(area,owner){
+ const native=postRoads[area],origin=native?.origin||valleyOrigins.hill;
+ if(area!=="hill"&&!native)return false;
+ const p=owner.p,wx=p.x+origin[0],wy=p.y+origin[1];
+ for(const [id,road] of Object.entries(postRoads)){
+  if(native&&id!==area)continue;
+  const distance=(wx-road.seam)*road.dir;
+  if(Math.abs(distance)>55||(native?distance>=-2:distance<=2))continue;
+  if(!licensed()||!onWalkway(p.x,p.y,valleyArea(area)))continue;
+  const dest=native?"hill":id,offset=native?valleyOrigins.hill:road.origin;
+  const x=wx-offset[0],y=wy-offset[1];
+  if(!onFloor(x,y,valleyArea(dest)))continue;
+  const held=[...keys],stick={...joy},motion={x,y,walk:p.walk,heading:p.heading,face:p.face,moving:p.moving};
+  if(dest==="northRidge"){chooseApproach(dest);start();if(!run)return false;run.returnArea="hill"}
+  else if(run){run.returnArea="hill";finish(true,"越过松雪界碑，回到了山门驿道。",true)}
+  else{city.area=dest;city.goal=null;city.contact="";city.threshold="";saved.origin.settlement=dest}
+  Object.assign((run||city).p,motion);for(const k of held)keys.add(k);joy=stick;
+  if(!run){refreshCityHud(true);save()}
+  return true
+ }
+ return false
+}
+function paintPostLanes(g,area){
+ const origin=postRoads[area]?.origin||valleyViewOrigin(area);if(!origin)return;
+ const selected=postRoads[area]?[postRoads[area]]:Object.values(postRoads);
+ g.save();g.lineJoin="round";g.lineCap="round";
+ for(const road of selected){
+  for(const [w,color] of [[road.width+8,"#948b70"],[road.width,"#b19b74"]]){
+   g.beginPath();road.line.forEach(([x,y],i)=>i?g.lineTo(x-origin[0],y-origin[1]):g.moveTo(x-origin[0],y-origin[1]));g.lineWidth=w*.67;g.strokeStyle=color;g.stroke()
+  }
+ }
+ g.restore()
+}
+
 function waterOutsideDeck(poly,deck){
  const across=([x,y])=>y-deck.y-(x-deck.x)*deck.slope;
  const edges=[p=>p[0]-deck.x+deck.halfLength,p=>deck.x+deck.halfLength-p[0],
@@ -101,7 +195,7 @@ const millBanks=millStream.map((_,i)=>shorePair(millStream,i));
 const millCrossings=[archDeck,...stoneLanes];
 roomLayout.reedbank.blocks=[]; // The original flat survey marked the arch as a solid structure.
 for(const area of Object.keys(valleyOrigins)){
- blockChannel(area,banks,[ferryDeck]);
+ blockChannel(area,banks,[ferryDeck,...(area==="hill"?[{x:1050,y:132,halfLength:121,halfWidth:22,slope:.19}]:[])]);
  if(area==="reedbank")blockChannel(area,millBanks,millCrossings)
 }
 // Cut away the front and roof of the existing house. Texture coordinates below
@@ -324,7 +418,7 @@ function buildRiverBasin(m,insideCottage=false){
  beam([wx-15,wy,15],[wx+15,wy,15],4,"#917656");beam([wx+14,wy,15],[wx+14,wy+4,25],1.25,"#b79c72");
  }
  mat(42,()=>m.box(2018,274,0,12,6,28,"#939b85",.18));solid(42,2003,275,0,13,5,9,"#8e9681");
- for(const [x,y,w] of [[380,450,115],[580,378,82],[880,372,105],[1113,497,104],[1264,512,82],[1379,397,100],[1460,291,90],[1495,596,83],[1930,309,108],[150,45,150],[43,140,119],[540,47,120],[315,16,103]])leaf(x<600&&y<220?1:0,x,y,0,w,w*1.09,.08);
+ for(const [x,y,w] of [[380,450,115],[580,378,82],[880,372,105],[1113,497,104],[1264,512,82],[1379,397,100],[1460,291,90],[1495,596,83],[1930,309,108],[129,-46,95],[43,153,99],[642,4,91],[362,-67,88]])leaf(x<600&&y<220?1:0,x,y,0,w,w*1.09,.08);
  // Scatter only beyond traveled lanes, with species chosen for dry terraces or the waterline.
  for(let i=0;i<145;i++){const j=1+i%(banks.length-1),a=banks[j-1][i%2],b=banks[j][i%2],t=(i*.381966)%1;
   const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(Math.abs(x-1192)<84&&Math.abs(y-564)<35)continue;
@@ -348,7 +442,7 @@ function buildRiverBasin(m,insideCottage=false){
  prop(0,817,490,3,118,83);prop(0,457,456,1,53,39,-.17);prop(0,1501,268,0,52,36);
  prop(1,1168,537,-3,116,77,.07);prop(2,398,161,2,68,76);prop(3,392,59,1,90,94);
  prop(2,2010,279,1,60,65,-.15);
- for(const [x,y,w] of [[376,408,139],[574,342,106],[888,316,126],[1037,396,93],[531,731,91],[153,63,164],[-43,94,118],[486,21,131],[310,-48,145],[586,104,108],[1268,460,121],[1692,203,110],[1860,300,97]])prop(4,x,y,0,w,w*.92,Math.sin(x)*.24);
+ for(const [x,y,w] of [[376,408,139],[574,342,106],[888,316,126],[1037,396,93],[531,731,91],[112,-55,104],[-127,23,80],[475,-64,86],[399,-90,91],[684,9,89],[1268,460,121],[1692,203,110],[1860,300,97]])prop(4,x,y,0,w,w*.92,Math.sin(x)*.24);
  for(const [x,y] of [[379,439],[436,491],[650,445],[745,430],[803,493],[855,487],[956,468],[566,661],[676,742],[1100,497],[1146,520],[1312,520],[1352,553],[1403,531],[1565,295],[1716,578],[1910,330],[2011,296],[363,174],[451,158],[528,117],[129,80],[47,77]])prop(5,x,y,0,30+(x%26),20+(x%19),Math.sin(x)*.24);
  function fence(a,b,n){
   for(let i=0;i<=n;i++){const t=i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;beam([x,y,0],[x+1,y,13+i%3],1.2,"#826841")}
@@ -359,7 +453,18 @@ function buildRiverBasin(m,insideCottage=false){
  // A small market at the fork below the monastery, and the gate over the eastern trail.
  house(266,216,74,38,33,false,6);house(428,228,69,35,32,false,4);
  for(const [x,y] of [[291,247],[417,251]]){solid(43,x,y,0,28,12,11,"#8e6840");creel(x+12,y+7,5);creel(x-7,y-1,6)}
+ for(const id of Object.keys(postRoads))renderPostRoad(m,id);
+ dirtYard(614,91,55,20,48);
  buildPostCart(m,623,72);
+ // Canvas awnings and trestle stalls face the through lane, leaving its center clear.
+ for(const [x,y] of [[299,227],[444,239]]){
+  solid(43,x,y,2,32,9,9,"#836248");for(const dx of [-17,17])solid(43,x+dx,y,0,2,2,28,"#796143");
+  face(54,[[x-20,y-7,31],[x+20,y-7,31],[x+20,y+9,26],[x-20,y+9,26]],"#a88c61");
+  creel(x-7,y,5);creel(x+9,y+2,4)
+ }
+ for(const [x,y] of [[357,291],[-102,108],[735,86]]){
+  solid(43,x,y,0,3,3,26,"#735c45");solid(43,x,y,19,24,3,7,"#9d865e")
+ }
  const gateX=593,gateY=62;for(const s of [-1,1])solid(42,gateX+s*26,gateY,0,16,25,42,"#958f7c");
  solid(43,gateX,gateY,38,63,16,7,"#8a6d47");
  for(const s of [-1,1])face(40,[[gateX-38,gateY+s*16,43],[gateX+38,gateY+s*16,43],[gateX+28,gateY,53],[gateX-28,gateY,53]],"#67706a");
@@ -368,6 +473,7 @@ function buildRiverBasin(m,insideCottage=false){
  for(let i=1;i<ridge.length;i++){
   const a=ridge[i-1],b=ridge[i],rise=x=>92+33*Math.sin(x*.009)+15*Math.sin(x*.024);
   const levels=(p,j)=>[p[0],p[1]-j*73,j===0?0:j===1?34:rise(p[0])];
+  if(a[0]>685&&a[0]<2250&&Math.abs(a[1]-138)<147)continue;
   for(let j=0;j<2;j++)face(49,[levels(a,j),levels(b,j),levels(b,j+1),levels(a,j+1)],"#708561");
   if(i%2===0){const w=58+62*Math.sin(i*2.71)**2;const yy=a[1]-78-29*Math.sin(i*1.9);(i%6?prop:leaf)(i%6?4:0,a[0],yy,42,w,w*(.71+.24*Math.sin(i)**2),Math.sin(i)*.27)}
   if(i%4===0){const w=64+21*Math.sin(i)**2;leaf(0,a[0]+18,a[1]-24,8,w,w*.98)}
@@ -389,6 +495,7 @@ function buildRiverBasin(m,insideCottage=false){
 
 // Preserve the actor and held movement across the shared valley boundaries.
 function continueValley(area,owner){
+ if(crossingPostRoad(area,owner))return true;
  if(!valleyOrigins[area])return false;
  const o=valleyOrigins[area],p=owner.p,x=p.x+o[0],y=p.y+o[1];
  let to="";

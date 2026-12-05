@@ -124,6 +124,10 @@ function refreshCityHud(force=false){
  if(!city||mode!=="city")return;city.refresh=.20;
  const room=roomsCity[city.area],near=nearestCitizen(),id=activeQuest(),q=contracts[id];
  $("#cityName").textContent=room.name;$("#district").textContent=room.sub;
+ if(city.area==="hill"){
+  const x=city.p.x-600,y=city.p.y-360,place=x< -95?"北原驿道":x>1080?"南渠驿道":x>650?"松风桥道":x>555&&y<135?"东岭关车驿":Math.hypot(x-358,(y-260)*1.4)<103?"青石坊":"";
+  if(place){$("#cityName").textContent=place;$("#district").textContent=x< -95?"西往风哨 · 东回山门":x>555?"东往云川 · 西回青岚":"北上听潮院 · 南下雾溪村"}
+ }
  $("#cityQuestState").textContent=q?(storyLines[q.line].split(" · ")[0]+" · "+(ready(id)?"待交付":stage(id)==="active"?"进行中":"待接取")):"委托追踪";
  $("#cityTask").textContent=q?q.title:"云川案卷已结";
  $("#cityHint").textContent=q?questHint(id):"可自由探索、交易与出城";
@@ -158,7 +162,7 @@ const postStops={
 };
 function postPanel(spot){
  const route=postStops[spot.id];
- openPanel("postStop","东岭驿道 / "+route.origin,"<h2>"+route.origin+"车班</h2><p>"+route.line+'</p><ol class="post-stops"><li>'+route.origin+'</li><li>'+route.mid+'</li><li>'+route.end+'</li></ol><p>凭山门通行灯免费往返</p>'+btn("postBoard:"+spot.id,"登车前往"+route.end)+btn("close","留在此处"))
+ openPanel("postStop","东岭驿道 / "+route.origin,"<h2>"+route.origin+"车班</h2><p>"+route.line+'</p><ol class="post-stops"><li>'+route.origin+'</li><li>'+route.mid+'</li><li>'+route.end+'</li></ol><p>持灯可沿车辙步行往返，驿车也免费载客</p>'+btn("postBoard:"+spot.id,"登车前往"+route.end)+btn("close","留在此处"))
 }
 function boardPost(id){
  if(!postStops[id]||panelName!=="postStop"||!licensed()||!atCounter(id))return;
@@ -183,7 +187,9 @@ function boardPost(id){
 }
 function interactCity(s){
  if(!s||!atCounter(s.id))return;if(valleyLinks[s.id]){notify("沿"+s.title+"继续步行");return}city.goal=null;city.contact=s.id;
- if(s.id==="riverBazaar"){openPanel("forkSign","青石坊 / 石刻路引","<h2>山道集市</h2><p>竹棚下摊着溪鱼和干草药。路碑上，朝北的一笔刻着听潮院，向东的一笔指着关楼；顺坡往下是回雾溪村的路。</p>"+btn("guide:hillmaster","循石阶去听潮院")+btn("guide:cityPass","沿驿道去东岭关")+btn("close","继续赶路"));return}
+ if(s.id==="riverBazaar"){notify("北上石阶通听潮院，东沿车辙到东岭关，南下青石坡回雾溪村。");return}
+ if(s.id==="ridgeTrail"){notify(licensed()?"沿白石里桩往西北走，到鱼旗下便是北原。":"界碑外风雪渐重，须筑基持灯出关。");return}
+ if(s.id==="postLedger"||s.id==="bazaarSeal"){const flag=s.id==="postLedger"?"roadGauge":"roadSeal";if(flag==="roadSeal"&&stage("roadManifest")==="active"&&!saved.story.log.roadManifest.flags.roadGauge){notify("摊主把货簿留在手边：先去松风桥抄清水线，再回来对印。");return}const changed=recordFact(flag);worldAudio.foley("cloth");notify(changed?(flag==="roadGauge"?"从桥头抄下水线，去青石坊核对货印。":"摊主按下鱼纹货印，回山门找迟砚复命。"):(flag==="roadGauge"?"桥脚水位平稳，路标指东去南渠。":"摊主翻开货簿，咸鱼与干药分筐放在棚下。"));return}
  if(s.id==="villagePool"){openFishing(s.id);return}
  if(s.id==="cottageChest"){openCottageChest();return}
  if(s.id==="rootStone"){riverFixture();return}if(s.id==="cityPass"&&!licensed()){notify("完成山门课业，筑基后可过东岭关");return}

@@ -44,7 +44,7 @@ function boundsOf(poly){
 function inPoly(x,y,points){const b=boundsOf(points);if(x<b[0]||y<b[1]||x>b[2]||y>b[3])return false;
  let within=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const [a,b]=points[i],[c,d]=points[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)within=!within}return within}
 function onFloor(x,y,layout){
- return inPoly(x,y,layout.edge)&&!layout.blocks.some(poly=>inPoly(x,y,poly))}
+ return (inPoly(x,y,layout.edge)||(layout.walkways&&onWalkway(x,y,layout)))&&!layout.blocks.some(poly=>inPoly(x,y,poly))}
 function activeFloor(){
  if(mode==="city")return roomsCity[city.area];
  if(mode==="den")return denLayout;
@@ -61,7 +61,7 @@ function clearLine(a,b,layout=activeFloor()){
     const [vx,vy]=poly[j],[wx,wy]=poly[i],ex=wx-vx,ey=wy-vy,den=dx*ey-dy*ex;
     if(Math.abs(den)<1e-9)continue;
     const t=((vx-a.x)*ey-(vy-a.y)*ex)/den,u=((vx-a.x)*dy-(vy-a.y)*dx)/den;
-    if(t>1e-8&&t<1-1e-8&&u>=0&&u<=1)return false
+    if(t>1e-8&&t<1-1e-8&&u>=0&&u<=1){if(k<0&&layout.walkways&&onWalkway(a.x+t*dx,a.y+t*dy,layout))continue;return false}
    }
   }
   return true
@@ -208,7 +208,7 @@ function drawRadar(){
 let approach="garden";
 let lobbySites={};
 function chooseApproach(id){
- const entries={northRidge:["北原风哨","N O R T H　 R I D G E","由西向东记录鱼旗。","西南驿灯可返回山门。","雪线 · 风急"],southShoal:["南海潮汐岛链","T I D A L　 I S L E S","沿退潮栈桥寻找旧阀。","西埠渔船随时可以返航。","低潮 · 盐滩"],reedbank:["寒溪浅滩","H A N X I　 S H O A L","沿芦花渡收回失散的浮子。","向西南的灯桩撤回。","退潮 · 低危"],
+ const entries={northRidge:["北原风哨","N O R T H　 R I D G E","由西向东记录鱼旗。","东崖驿道可步行返回山门。","雪线 · 风急"],southShoal:["南海潮汐岛链","T I D A L　 I S L E S","沿退潮栈桥寻找旧阀。","西埠渔船随时可以返航。","低潮 · 盐滩"],reedbank:["寒溪浅滩","H A N X I　 S H O A L","沿芦花渡收回失散的浮子。","向西南的灯桩撤回。","退潮 · 低危"],
   forest:["青丘数据林","Q I N G Q I U　 G R O V E","信标有两声回响，只有青玉台上的那盏灯是真的。","绕西枫搜经匣，或入中央镜阵猎九尾。","数据雾 · 幻象区"],
   garden:["百草药圃","H E R B　 G A R D E N","雾中的药屉还留着药师最后一批存货。","循监造私匣找出库钥，穿过检修暗道可抵达机坊。","薄雾 · 低危"],
   court:["雷泽前庭","T H U N D E R　 M A R S H","南门撤离阵仍在运转。","北方有夔牛巡游，东西两路分别通往药圃与机坊。","雷暴 · 中危"],

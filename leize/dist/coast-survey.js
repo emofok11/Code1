@@ -10,7 +10,7 @@ const surveyFields={
 for(const [id,d] of Object.entries(surveyFields)){
  roomLayout[id]={edge:d.edge,blocks:d.blocks,walls:[]};roomNames[id]=d.name;roomArt[id]=picture(id==="northRidge"?"plate-ridge.webp":"plate-isles.webp");
 }
-connectOldStreet("hill",citySpot("ridgeTrail","北原驿道 · 风哨",1094,548,"field","northRidge"));
+connectOldStreet("hill",citySpot("ridgeTrail","西北雪线 · 步行至风哨",498,449,"field","northRidge"));
 connectOldStreet("village",citySpot("tideBoat","复航渔船 · 南海",1108,530,"field","southShoal"));
 storyLines.soundings="调查 · 雪水入海";
 contracts.snowSound={line:"soundings",after:"tide1",title:"向南倒流的雪水",giver:"hydro",intro:"北原的融水应当晚两日到云川，潮尺却先响了。从青岚山门北行，按西坡、主哨、东崖的次序读出三座风标，带记录回来。",goals:[fact("windLog","顺读三座风标并携记录撤回","ridgeTrail")],reward:{coins:32,coil:1},xp:26,outro:"三座风标都朝海口偏了一拍。陆栖认得这个旧阀号，他的船可以下海了。"};
@@ -21,7 +21,7 @@ Object.assign(atlasRegions.world,{
 });
 function surveyRoom(id){
  const north=id==="northRidge",p=surveyFields[id],entry=p.paths[0][0];
- const sites=[landmark("cityRoad",north?"雪线驿灯 · 返回山门":"西埠渔船 · 返回雾溪",...entry)];
+ const sites=north?[landmark("ridgeMarker","雪线里桩 · 东行回山门",1388,323)]:[landmark("cityRoad","西埠渔船 · 返回雾溪",...entry)];
  p.beacons.forEach(([x,y],i)=>sites.push({...landmark(north?"windVane":"saltValve",north?["西坡鱼旗","主哨风标","东崖鱼旗"][i]:"东滩 · 旧潮阀",x,y),index:i}));
  const nodes=north?[createContainer("circuit",489,536,["coil"],"西坡检修箱"),createContainer("orebox",1169,422,["ore"],"东崖风化矿匣")]:
   [createContainer("supply",428,648,["saltfish"],"西埠卸货篮"),createContainer("plant",828,489,["herb"],"盐生药篓"),createContainer("circuit",1247,366,["coil","ore"],"沉阀检修匣")];
@@ -30,10 +30,11 @@ function surveyRoom(id){
 }
 function surveySite(a){
  const r=run;
+ if(a.type==="ridgeMarker"){notify("沿白石里桩向东步行，经青石坊回山门。");return true}
  if(a.type==="windVane"){
-  const step=r.windStep||0;if(step===3){notify("三站记录齐全，回雪线驿灯撤回。");return true}
+  const step=r.windStep||0;if(step===3){notify("三站记录齐全，沿东崖驿道步行回山门。");return true}
   if(a.index!==step){notify("沿融水方向采样，下一站是"+["西坡鱼旗","主哨风标","东崖鱼旗"][step]+"。");return true}
-  r.windStep=step+1;notify(["西坡记录已封签，下一站是山脊主哨。","主哨回声慢了一拍，再读东崖。","三站记录齐全，回西南雪线驿灯撤回。"][step]);return true
+  r.windStep=step+1;notify(["西坡记录已封签，下一站是山脊主哨。","主哨回声慢了一拍，再读东崖。","三站记录齐全，沿东崖驿道步行回山门。"][step]);return true
  }
  if(a.type==="saltValve"){
   if(!r.valveLog){r.valveLog=true;r.rooms.southShoal.nodes[2].concealed=false;r.rooms.southShoal.sites.push(landmark("cityRoad","东岸归航灯 · 返回雾溪",1340,357))}
@@ -44,7 +45,7 @@ function surveySite(a){
 function surveyMap(){
  const r=run,sites=r.rooms[r.room].sites;
  const stops=sites.map((s,i)=>({...s,action:"surveyWalk:"+i}));
- openPanel("surveyMap","山海勘测 / 现场路线","<h2>"+roomNames[r.room]+"</h2><p>"+(r.room==="northRidge"?"沿西坡、主哨、东崖采样，回西南驿灯撤回。":r.valveLog?"东岸归航灯已接通，两处均可撤回。":"西埠可随时返航，东面的旧阀通往远岸。")+"</p>"+districtRouteMap(roomArt[r.room],r.p,stops)+'<div class="modalactions">'+btn("atlas:"+surveyFields[r.room].atlas,"九州舆图")+btn("close","返回行动")+"</div>")
+ openPanel("surveyMap","山海勘测 / 现场路线","<h2>"+roomNames[r.room]+"</h2><p>"+(r.room==="northRidge"?"沿西坡、主哨、东崖采样，沿东崖驿道步行回山门。":r.valveLog?"东岸归航灯已接通，两处均可撤回。":"西埠可随时返航，东面的旧阀通往远岸。")+"</p>"+districtRouteMap(roomArt[r.room],r.p,stops)+'<div class="modalactions">'+btn("atlas:"+surveyFields[r.room].atlas,"九州舆图")+btn("close","返回行动")+"</div>")
 }
 function buildSurveyField(scene,m,{roof,gate,lamp,skiff}){
  const north=scene==="northRidge",spec=surveyFields[scene],original=m.material;
@@ -113,3 +114,10 @@ function buildSurveyField(scene,m,{roof,gate,lamp,skiff}){
   m.ball(x,y,-4,(block[2][0]-block[0][0])*.52,(block[2][1]-block[0][1])*.52,25,north?"#798994":"#8e8677",8)}
  m.material=original;
 }
+
+registerPostRoads();
+// Ordinary roads have no fare. The crest survey is signed once through the quest log.
+connectOldStreet("hill",citySpot("postLedger","松风桥 · 水位刻线",1570,479));
+connectOldStreet("hill",citySpot("bazaarSeal","青石坊 · 鱼纹货簿",999,624));
+storyLines.postSurvey="支线 · 山道行商";
+contracts.roadManifest={line:"postSurvey",title:"鱼筐上的半枚印",giver:"hillmaster",intro:"昨日的鱼筐送到山门，封泥还好，底下却湿了。替我看看松风桥脚的水线，再到青石坊对认筐印。我好告诉下一班车，哪段路须把筐垫高。",goals:[fact("roadGauge","在东岭关外松风桥西头抄下水线","postLedger"),fact("roadSeal","在青石坊摊棚核对鱼纹货印","bazaarSeal")],reward:{coins:24,herb:2},xp:18,outro:"这半枚印是岑婆的。桥头溅水，垫高两寸就能保住一筐鱼。你把药草捎回去，省她再跑一趟。"};

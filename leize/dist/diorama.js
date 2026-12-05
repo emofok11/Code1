@@ -172,7 +172,7 @@ const diorama=(()=>{
    if(id==8.)ink=mix(ink,vec3(.55,.47,.34),.34);
    if(id==10.){float da=.5+.5*sin(p.x*.081+p.y*.163+tick*2.8+1.5*sin(p.x*.032));ink=mix(ink,vec3(.18,.52,.48),.62)+.065*smoothstep(.84,1.,da);}
    if(id==17.){float patch=smoothstep(.25,.71,silt(plan/73.)+.23*silt(plan/21.));vec2 gravel=(vec2(3.,3.)+.008+.984*fract(plan/57.))*.25;vec2 soil=(vec2(0.,2.)+.008+.984*fract(plan/87.))*.25;vec3 gravelInk=texture2D(wardStone,gravel).rgb;ink=mix(gravelInk,texture2D(wardStone,soil).rgb,patch*.67);ink=mix(ink,vec3(.51,.49,.38),.31);}
-   if(id==16.){vec2 slabs=plan/vec2(27.,14.);slabs.x+=mod(floor(slabs.y),2.)*.5;vec2 line=min(fract(slabs),1.-fract(slabs));float mortar=smoothstep(.015,.075,min(line.x,line.y));ink=mix(vec3(.40,.41,.33),vec3(.61,.60,.50),mortar)*(.90+.16*silt(plan/5.));}
+   if(id==16.){vec2 slabs=plan/vec2(27.,14.);slabs.x+=mod(floor(slabs.y),2.)*.5;vec2 line=min(fract(slabs),1.-fract(slabs));float mortar=smoothstep(.015,.075,min(line.x,line.y));vec2 stoneUv=(vec2(2.,0.)+.012+.976*fract(plan/46.))*.25;vec3 stone=texture2D(wardStone,stoneUv).rgb;ink=mix(stone*.69,stone*1.05+vec3(.035,.030,.018),mortar)*(.94+.11*silt(plan/6.));}
    shaded=ink*lightness*(.94+.09*silt(plan/52.));
   }
   if(floorId==5.&&kind>.5&&kind<1.5){
@@ -272,15 +272,16 @@ const diorama=(()=>{
  function camera(scene,p,w,h,base){
   const station=scene==="station";controls=station?platformOrbit:worldOrbit;
   const focus=storyCameraPose(),blend=focus?.t||0;
-  const normalYaw=controls.yaw-(station?1.32:valleyViewOrigin(scene) ? .13 : 0);
+  const road=postRoads[scene], nativeBlend=road?Math.min(1,Math.max(0,((p.x+road.origin[0]-road.seam)*road.dir-65)/230)):1;
+  const normalYaw=controls.yaw-(station?1.32:valleyViewOrigin(scene) ? .13 : .13*(1-nativeBlend));
   const delta=focus?Math.atan2(Math.sin(focus.yaw-normalYaw),Math.cos(focus.yaw-normalYaw)):0;
   const angle=normalYaw+blend*delta,pitch=controls.pitch+blend*((station?.58:.38)-controls.pitch),zoom=controls.zoom+blend*((station?1.12:1.25)-controls.zoom);
   if(focus)p={x:p.x+(focus.x-p.x)*blend,y:p.y+(focus.y-p.y)*blend};
-  const tilt=station?Math.max(.09,pitch-.22):pitch-(scene==="street"?.17:scene==="tea"?.15:districtPlans[scene] ? .14 : scene==="garden"?.07:0),sp=Math.sin(tilt),cp=Math.cos(tilt),f=h*1.08;
-  const framing=valleyViewOrigin(scene) ? .00178 : scene==="den"?.00295:scene==="tea"?.0021:["bureau","station"].includes(scene)?.00255:districtPlans[scene] ? .00217 : .00222;
+  const tilt=station?Math.max(.09,pitch-.22):pitch-(scene==="street"?.17*nativeBlend:scene==="tea"?.15:districtPlans[scene] ? .14 : scene==="garden"?.07:0),sp=Math.sin(tilt),cp=Math.cos(tilt),f=h*1.08;
+  const framing=valleyViewOrigin(scene) ? .00178 : scene==="den"?.00295:scene==="tea"?.0021:["bureau","station"].includes(scene)?.00255:districtPlans[scene] ? .00217 : .00178+nativeBlend*.00044;
   const sc=Math.max(1.05,Math.min(3.4,h*framing))*zoom;
   const ground=floorHeight(scene,p.x,p.y);
-  const focusHeight=station?Math.min(88,h*.24/sc):scene==="street"?105:scene==="tea"?89:districtPlans[scene]?105:valleyViewOrigin(scene)?56:44;
+  const focusHeight=station?Math.min(88,h*.24/sc):scene==="street"?56+49*nativeBlend:scene==="northRidge"?56-12*nativeBlend:scene==="tea"?89:districtPlans[scene]?105:valleyViewOrigin(scene)?56:44;
   const z=ground+focusHeight/surveyScale,requested=f/sc;
   const dist=station?stationCameraArm(p,z,angle,tilt,requested/surveyScale)*surveyScale:requested;
   const now=performance.now(),dt=Math.min(.1,(now-panClock)/1000);panClock=now;
@@ -411,6 +412,7 @@ const diorama=(()=>{
   }
   m.material=0;
   if(!buildCityModels(scene,layout,m))buildFieldModels(scene,layout,m);
+  if(postRoads[scene])renderPostRoad(m,scene,postRoads[scene].origin);
   }
 
   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,m.span(),gl.STATIC_DRAW);
@@ -441,7 +443,7 @@ const diorama=(()=>{
   if(!s.sceneArt){
    const valley=!!valleyViewOrigin(scene);
    s.sceneArt=[...new Set([worldImages.details,worldImages.floors,valley?worldImages.valleyVista:worldImages.sky,
-    valley?worldImages.valleyMaterials:districtPlans[scene]?worldImages.districtStone:null,
+    valley||postRoads[scene]?worldImages.valleyMaterials:districtPlans[scene]?worldImages.districtStone:null,
     scene==="street"?worldImages.concept:null,...s.panels.ranges.map(range=>range.image)])]
   }
   if(!sceneArtReady(s.sceneArt,scene,actors.filter(a=>a.kind==="citizen").map(a=>a.raw)))return true;
@@ -462,7 +464,7 @@ const diorama=(()=>{
   gl.activeTexture(gl.TEXTURE2);const floorTex=painter.imageTexture(worldImages.floors);gl.bindTexture(gl.TEXTURE_2D,floorTex||neutral);gl.uniform1i(main.floors,2);gl.uniform1f(main.havePaint,atlas&&floorTex?1:0);gl.uniform1f(main.floorId,paintedFloors.indexOf(scene));
   gl.activeTexture(gl.TEXTURE4);const cityInk=scene==="street"?painter.imageTexture(worldImages.concept):null;
   gl.bindTexture(gl.TEXTURE_2D,cityInk||neutral);gl.uniform1i(main.cityInk,4);
-  const wardTex=!!valleyViewOrigin(scene)?painter.imageTexture(worldImages.valleyMaterials):districtPlans[scene]?painter.imageTexture(worldImages.districtStone):null;
+  const wardTex=(valleyViewOrigin(scene)||postRoads[scene])?painter.imageTexture(worldImages.valleyMaterials):districtPlans[scene]?painter.imageTexture(worldImages.districtStone):null;
   gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,wardTex||neutral);gl.uniform1i(main.wardStone,5);gl.uniform1f(main.haveWard,wardTex?1:0);
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,cityInk||neutral);
   const lp=new Float32Array(18),lc=new Float32Array(18);

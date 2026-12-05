@@ -113,8 +113,8 @@ function start(expedition=""){
  saved.meds-=extra;if(!j)saved.trial=false;saved.pending=true;saved.runs++;save();aimAt=null;setMode("raid");if(entry!=="court")enterRoom(entry,"court",!!j);beep(612,.2);notify(run.trial?"供物已就位 · 前往中央金色渡劫台按 F":"靠近容器按 F 翻找，点选或按数字键装包 · M 查看路线");updateHud()
 }
 function finish(success,reason,walkingHome=false){
- if(mode!=="raid"||(run.defeatAt!=null&&success))return;const r=run;endSearch();if(success){saved.kit.carry=r.pieces;if(r.fieldPack){saved.kit.pack=r.fieldPack;if(!saved.kit.registered.includes(r.fieldPack))saved.kit.registered.push(r.fieldPack)}if(r.charm)saved.kit.charm=r.charm;saved.packLevel=Math.max(saved.packLevel,r.fieldPack);saved.wins++;if(r.trial)saved.trial=true}else if(licensed()){saved.injury=Math.min(3,saved.injury+1);saved.wear=Math.min(3,saved.wear+1)}
- if(success){if(r.windStep===3)recordFact("windLog",false);if(r.valveLog)recordFact("valveLog",false);settleHunt(r);riverSettlement(r)}settlePractice(success,r);storyExtract(success,r);saved.pending=false;save();run=null;enterCity(success&&roomsCity[r.returnArea]?r.returnArea:r.room==="reedbank"?"village":"station");if(!r.defeatAt)beep(success?810:155,.3);$("#notice").classList.remove("show");
+ if(mode!=="raid"||(run.defeatAt!=null&&success))return;const r=run;endSearch();if(success){saved.kit.carry=r.pieces;if(r.fieldPack){saved.kit.pack=r.fieldPack;if(!saved.kit.registered.includes(r.fieldPack))saved.kit.registered.push(r.fieldPack)}if(r.charm)saved.kit.charm=r.charm;saved.packLevel=Math.max(saved.packLevel,r.fieldPack);if(!(walkingHome&&r.room==="northRidge"&&!r.harvested&&!r.kills&&!r.windStep))saved.wins++;if(r.trial)saved.trial=true}else if(licensed()){saved.injury=Math.min(3,saved.injury+1);saved.wear=Math.min(3,saved.wear+1)}
+ if(success){if(r.windStep===3)recordFact("windLog",false);if(r.valveLog)recordFact("valveLog",false);settleHunt(r);riverSettlement(r)}if(!(walkingHome&&r.room==="northRidge"&&!r.harvested&&!r.kills&&!r.windStep))settlePractice(success,r);storyExtract(success,r);saved.pending=false;save();run=null;enterCity(success&&roomsCity[r.returnArea]?r.returnArea:r.room==="reedbank"?"village":"station");if(!r.defeatAt)beep(success?810:155,.3);$("#notice").classList.remove("show");
  if(walkingHome){notify(reason);return}
  const safeReport=caseGrid()?(saved.kit.secure.map(p=>items[p.id].name+" ×"+p.qty).join("、")||"空匣"):"";
  const gearReport=[r.charm?"避雷护符":"",r.fieldPack?packTypes[r.fieldPack].name:""].filter(Boolean).join("、");
@@ -211,6 +211,7 @@ function camera(){
 
  const o=valleyViewOrigin(run?.room||(mode==="city"?city.area:""));
  if(o&&actor){view={s,x:clamp((actor.x+o[0])*s-width*.5,-800*s,3200*s-width)-o[0]*s,y:clamp((actor.y+o[1])*s-height*.55,-800*s,1400*s-height)-o[1]*s,w:width,h:height};return}
+ if(actor&&postRoads[run?.room||city?.area]){view={s,x:actor.x*s-width*.5,y:actor.y*s-height*.55,w:width,h:height};return}
  const maxX=W*s-width,maxY=H*s-height;
  view={s,x:actor?clamp(actor.x*s-width*.5,0,maxX):maxX*.56,y:actor?clamp(actor.y*s-height*.55,0,maxY):maxY*.5,w:width,h:height}
 }
@@ -361,12 +362,16 @@ function drawPaintedScene(){
  const background=run?roomArt[run.room]:mode==="city"?cityArt[city.area]:mode==="den"?caveSiteArt:roomArt[approach];
  const origin=valleyViewOrigin(run?.room||(mode==="city"?city.area:""));
  const image=origin?valleyPlate:background||terrain,area=run?.room||(mode==="city"?city.area:mode==="den"?"den":approach);
- const sheets=[image];if(area==="station"||area==="street")sheets.push(worldImages.plaza);if(area==="cottage")sheets.push(cottageCutaway);
+ const sheets=[image];if(postRoads[area])sheets.push(valleyPlate);if(area==="station"||area==="street")sheets.push(worldImages.plaza);if(area==="cottage")sheets.push(cottageCutaway);
  if(area==="den"&&saved.estate.built.length)sheets.push(caveBuiltArt);
  if(!sceneArtReady(sheets,area,mode==="city"?roomsCity[area].spots.filter(s=>s.kind==="npc"||s.local):[]))return;
  ctx.save();ctx.translate(-view.x,-view.y);ctx.scale(view.s,view.s);
+ if(postRoads[area]&&displayPicture(valleyPlate).naturalWidth){
+  const [ox,oy]=postRoads[area].origin;ctx.drawImage(displayPicture(valleyPlate),-800-ox,-800-oy,4000,2200)
+ }
  if(image===valleyPlate)paintValley(ctx,-800-origin[0],-800-origin[1]);else paintBackdrop(ctx,image);
  if(depthOfField&&displayPicture(image).naturalWidth)drawBackdropFocus(image);
+ if(area!=="cottage"&&(origin||postRoads[area]))paintPostLanes(ctx,area);
  if(mode==="city"&&(city.area==="station"||city.area==="street"))paintRailTraffic(ctx,city.area,time);
  if(run)drawRaid();else if(mode==="city")drawCity();else if(mode==="den")drawDen();
  ctx.restore()
