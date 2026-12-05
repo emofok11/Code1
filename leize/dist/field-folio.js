@@ -68,24 +68,12 @@ function beginStoryCamera(who){
  let yaw=preset[city.area]??-.06;
  if(Math.abs((p.x-n.x)*Math.cos(yaw)-(p.y-n.y)/.61*Math.sin(yaw))<22)yaw+=.48;
  storyShot={who,scene:city.area,x:(p.x+n.x)/2,y:(p.y+n.y)/2,yaw,start:performance.now()};
- city.talkLatch=who;p.moving=false;city.goal=null;
+ p.moving=false;city.goal=null;
 }
 function releaseStoryCamera(){
  if(!storyShot||storyShot.end!=null)return;
  storyShot.exitBlend=storyCameraPose()?.t||0;storyShot.end=performance.now();
 }
-function nearbyStory(){
- if(modal.open||!city)return false;
- if(city.talkLatch){
-  const prior=locationIndex[city.talkLatch]?.spot;
-  if(!prior||dist(city.p,prior)>=96)city.talkLatch="";
- }
- const deliberate=city.hint||city.goal?.endNode?.id;
- const npc=roomsCity[city.area].spots.filter(s=>s.kind==="npc"&&people[s.id]&&s.id!==city.talkLatch&&(!deliberate||deliberate===s.id)&&dist(city.p,s)<=57&&atCounter(s.id)).sort((a,b)=>dist(a,city.p)-dist(b,city.p))[0];
- if(!npc||saved.story.heard[npc.id]===storyBeat(npc.id))return false;
- interactCity(npc);return true;
-}
-
 function characterColumns(cargo,field){
  const p=saved.practice,o=saved.origin,armor=kitArmor[saved.kit.armor],charm=field?run.charm:saved.kit.charm;
  const base=(o.reedArt?4:0)+(o.root==="metal"?3:0);

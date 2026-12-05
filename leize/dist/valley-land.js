@@ -387,57 +387,33 @@ function buildRiverBasin(m,insideCottage=false){
  for(const panel of m.panels)for(const p of panel.surface)p[2]+=valleyHeight(p[0],p[1])
 }
 
-// Carry the actor and any ground destination across a survey origin in the same frame.
-function valleyWalkTo(link){
- const owner=run||city,o=valleyOrigins[link.from];
- owner.crossing=link.to;
- const dest={x:link.x-o[0],y:link.y-o[1]};
- setDestination(owner,owner.p,dest);
- if(dist(owner.p,dest)<3)continueValley(link.from,owner)
-}
+// Preserve the actor and held movement across the shared valley boundaries.
 function continueValley(area,owner){
  if(!valleyOrigins[area])return false;
- const o=valleyOrigins[area],p=owner.p,x=p.x+o[0],y=p.y+o[1],next=owner.crossing;
+ const o=valleyOrigins[area],p=owner.p,x=p.x+o[0],y=p.y+o[1];
  let to="";
  if(Math.abs(x-395)<53&&Math.abs(y-403)<42){
-  if(area==="village"&&y<=403+(next==="hill"?3:-1))to="hill";
-  if(area==="hill"&&y>=403+(next==="village"?-3:1))to="village";
+  if(area==="village"&&y<=402)to="hill";
+  if(area==="hill"&&y>=404)to="village";
  }
  if(Math.abs(y-ferryDeck.y)<ferryDeck.halfWidth&&Math.abs(x-ferryDeck.x)<59){
-  if(area==="village"&&x>=1192+(next==="reedbank"?-3:1))to="reedbank";
+  if(area==="village"&&x>=1193)to="reedbank";
   if(area==="reedbank"&&x<=1192-1)to="village";
  }
  if(!to)return false;
- const origin=valleyOrigins[to],xx=(next==="reedbank"?Math.max(x,1193):x)-origin[0],yy=(next==="hill"?Math.min(y,402):next==="village"&&area==="hill"?Math.max(y,404):y)-origin[1];
+ const origin=valleyOrigins[to],xx=x-origin[0],yy=y-origin[1];
  if(!onFloor(xx,yy,valleyArea(to)))return false;
- const held=[...keys],stickVector={...joy},drag=march,goal=owner.goal,look=p.heading,hint=owner.hint;
- const travel=owner.beyond||(!next&&goal&&!goal.endNode?{x:(goal.path?.at(-1)||goal).x+o[0],y:(goal.path?.at(-1)||goal).y+o[1]}:null);
+ const held=[...keys],stickVector={...joy},look=p.heading,hint=owner.hint;
  if(to==="reedbank"){chooseApproach("reedbank");start();if(!run)return false}
  else if(run){run.returnArea="village";finish(true,"过了摆渡灯，随身物资已带回村里。",true)}
  else{city.area=to;city.goal=null;city.threshold="";city.hint="";saved.origin.settlement=to;save();refreshCityHud(true)}
  const dest=run||city;
  Object.assign(dest.p,{x:xx,y:yy,face:p.face,heading:look,walk:p.walk,moving:p.moving});
- dest.crossing="";dest.beyond=null;
- if(goal===dest.goal)dest.goal=null;
  for(const k of held)keys.add(k);joy=stickVector;
- if(drag){march=drag;march.owner=dest;march.last=null;march.next=time+.02}
- if(hint&&locationIndex[hint]&&locationIndex[hint].area!==area&&!run)guideTo(hint);
- else if(travel){const end={x:travel.x-origin[0],y:travel.y-origin[1]};if(onFloor(end.x,end.y,valleyArea(to)))setDestination(dest,dest.p,end)}
+ if(!run&&hint&&locationIndex[hint])dest.hint=hint;
  if(!run)refreshCityHud(true);
  return true
 }
-function acrossValley(owner,ground){
- const area=run?.room||city?.area,origin=valleyOrigins[area];if(!origin)return false;
- const links=area==="reedbank"?[{from:area,to:"village",x:1192,y:564}]:Object.values(valleyLinks).filter(l=>l.from===area);
- for(const link of links){
-  const world={x:ground.x+origin[0],y:ground.y+origin[1]},o=valleyOrigins[link.to];
-  if(!onFloor(world.x-o[0],world.y-o[1],valleyArea(link.to)))continue;
-  owner.beyond=world;if(owner.crossing===link.to)return true;
-  if(area==="reedbank"){owner.crossing="village";setDestination(owner,owner.p,{x:370,y:687});return true}
-  valleyWalkTo(link);return true
- }return false
-}
-
 const valleyRoadGraphs=new Map();
 function walkingRoad(area,start,end){
  const origin=valleyOrigins[area],layout=valleyArea(area);

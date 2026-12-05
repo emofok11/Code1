@@ -54,7 +54,7 @@ function nextCityDoor(area,dest){
  }return null
 }
 function autoThreshold(){
- const p=city.p,room=roomsCity[city.area],near=room.spots.find(s=>!valleyLinks[s.id]&&!postStops[s.id]&&["door","field"].includes(s.kind)&&dist(p,s)<Math.min(23,s.reach??23)&&clearLine(p,s));
+ const p=city.p,room=roomsCity[city.area],near=room.spots.find(s=>s.id!=="tideBoat"&&!valleyLinks[s.id]&&!postStops[s.id]&&["door","field"].includes(s.kind)&&dist(p,s)<Math.min(23,s.reach??23)&&clearLine(p,s));
  if(!near){city.threshold="";return}if(city.threshold===near.id||!p.moving||city.goal)return;
  city.threshold=near.id;interactCity(near)
 }

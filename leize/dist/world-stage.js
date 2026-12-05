@@ -5,7 +5,9 @@ const lookHistory=new WeakMap();
 function facing(raw){return raw.heading??(raw.face===-1?Math.PI:0)}
 function actorAt(kind,id,raw,size,frame=0){
  const prev=lookHistory.get(raw),dx=prev?raw.x-prev.x:0,dy=prev?raw.y-prev.y:0,travel=Math.abs(dx)+Math.abs(dy)>.025;
- let heading=facing(raw);if(travel)heading=Math.atan2(dy/.61,dx);else if(raw.heading==null)heading=prev?.heading??(kind==="citizen"?1.25:heading);
+ let heading=facing(raw);
+ if(kind==="hero"&&raw.poseUntil>time&&(raw.pose?.startsWith("melee")||raw.pose==="launcher"))heading=raw.strikeHeading??heading;
+ else if(travel)heading=Math.atan2(dy/.61,dx);else if(raw.heading==null)heading=prev?.heading??(kind==="citizen"?1.25:heading);
  lookHistory.set(raw,{x:raw.x,y:raw.y,heading});
  return {kind,id,x:raw.x,y:raw.y,size,heading,raw,frame,moving:travel,weapon:saved.practice.arm,air:raw.air?Math.sin(Math.min(1,raw.air/1.1)*Math.PI)*34:0}
 }

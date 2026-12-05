@@ -45,9 +45,8 @@ saved.angling=readAngling(startData?.angling);
 const hpMax=100,qiMax=()=>saved.origin.phase===0?0:(licensed()?100+25*saved.rank-10*saved.injury:38)+(saved.origin.root==="water"?12:0),capacity=()=>currentPack().cells;
 const interrupted=saved.pending;
 if(interrupted){if(licensed()){saved.injury=Math.min(3,saved.injury+1);saved.wear=Math.min(3,saved.wear+1)}saved.pending=false}
-let march=null;
 let mode="home",run=null,panelName="",last=performance.now(),time=0,view={s:1,x:0,y:0,w:1,h:1},width=1,height=1;
-const keys=new Set();let joy={x:0,y:0},pointerHeld=false,aimAt=null,noticeTimer;
+const keys=new Set();let joy={x:0,y:0},aimAt=null,noticeTimer;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function inside(x,y){return onFloor(x,y,activeFloor())}
 function move(ob,dx,dy){
@@ -59,7 +58,7 @@ function move(ob,dx,dy){
 }
 function notify(msg){const packStatus=document.querySelector("#packView .cargo-hint");if(modal.open&&panelName==="pack"&&packStatus)packStatus.textContent=msg;$("#notice").textContent=msg;$("#notice").classList.add("show");clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$("#notice").classList.remove("show"),2600)}
 function beep(f=420,d=.09,type="sine",v=.05){worldAudio.effect(f,d,type,v)}
-function resetInput(){march=null;guardUp();keys.clear();pointerHeld=false;joy={x:0,y:0};$("#stick i").style.transform=""}
+function resetInput(){guardUp();keys.clear();joy={x:0,y:0};$("#stick i").style.transform=""}
 function closePanel(){
  if(panelName==="title")return;
  if(panelName==="fishing"){fishing=null;if(run)updateHud()}
@@ -85,7 +84,7 @@ function btn(act,t,disabled=false){return '<button class="minor" data-act="'+act
 function help(){if(!licensed()){
  openHelp("寒溪河谷 / 行走与谋生","<h2>先把渔网补好</h2><p>在雾溪村找头顶金色感叹号的岑婆。走近她会触发初次交谈。选择委托话题后，可接受委托。从芦花渡木桥步行下滩，在网筐旁按 F 搜索，点物品装包。</p><p>沿原路走过芦花渡木桥即可带货回村，也可在西南摆渡灯旁按 F 等候撤离。回村后可直接把背包里的任务物品交给委托人。老屋木箱可寄存其余物资。Q 挥刀，Shift 招架，1 用药；练气后 Z 吐纳。按 B 整理行囊，L 查任务，N 展开九州舆图，M 查附近去处。</p>"+btn("close","继续行走"));return}
  if(mode==="city"){openHelp("云川 / 行走指南",'<h2>云川通行指南</h2><p>按 WASD 或方向键走动，靠近人物或门牌按 F。点选目的地也会沿可走道路前往。触屏可用摇杆和交互按钮。</p><p>调查官岑照在神兽管理局接案厅。与她交谈后选择「接受委托」。按 L 查看任务，按 M 查找居民与建筑。完成后回委托人处交付。</p><p>南关北门通雷泽，东堤石拱通药圃。穿过门槛可进入室内。普通野外步行往返；站厅的禁炉、镜宫专列需对应车票。成功撤离后按 B 将行囊物资寄存。</p>'+(saved.origin.legacy?'<p><a class="minor" href="?start=story">从雾溪村序章开始</a></p>':'')+btn("close","返回街区"));return}
- openHelp("FIELD MANUAL / 操作指南",'<h2>禁区生存手册</h2><p>靠近容器按 F 蹲下翻找，再按 F 或移动即可起身。品级越高，辨识越久。同类材料可自动补叠；右键看物志和上限，拖到同类堆可合并。点选或按对应数字可以快速装包，也可以将物品拖到连续空格，右键或长按选择使用、装备或转移。搜索时禁区时间照常流逝，遇敌可立即离开。打开行囊可放下占位太大的物资。返回入口的碧色撤离阵，按 F 并留在阵内，倒计时结束即可带出战利品。随时都可以提前撤离。</p><div class="controlgrid">'+[["WASD","方向移动"],["G","开火 · Tab 切换目标"],["F","搜刮／结阵"],["空格","鲲鹏跃迁"],["V","道统神通"],["1","服用回春丹（搜索时为拾取）"],["B / U","人物行装／武学"],["L / J","任务手册／经脉"],["N / M","九州舆图／区域路线"],["Esc","暂停行动"]].map(a=>'<div><kbd>'+a[0]+'</kbd>'+a[1]+'</div>').join("")+'</div><h3>出城、行猎与封境</h3><p>南渠广场向南进入渡市，北关步行到前庭，东堤药街石拱通药圃。靠近建筑门槛即可走进，或点门牌寻路。野外容器可搜，异兽稀材较少。找罗栓接护路悬赏，或在站台购入专用车票；天鼓禁炉和九尾镜宫的大妖分别有 22%、18% 概率掉落整本极品秘籍，必须活着带回才能研习。票在登车时验销。</p><h3>斗法与破招</h3><p>Q 连按三式，E 挑空后可接爪刃、雷经或御剑。按住 Shift 向正面架盾，受击前一瞬起盾可招架回灵。大妖脚下的线形、圆盘和空心环显示下一招的命中范围。Z / X 施放主副功，C 御命器，R 用符；G 开火，Tab 轮换锁敌。修行阵盘内可整备。</p><h3>追猎与渡劫</h3><p>夔牛在北门附近游荡，脚下出现红圈时跃迁躲避。击败它后搜索遗骸取得妖丹。积水中的目标会受到额外雷伤，连续开火会引发积水落雷。高灵压会引来更远处的敌人，也会延长撤离读条。</p><p>洞府可用妖丹和雷灵晶备齐渡劫供物。下一局在中央金色渡劫台开启仪式，留在阵域并避开落雷，完成筑基至金丹的突破。</p><p>探索时镜头跟随人物，剧情交谈时切入固定机位。按住鼠标右键拖动可环绕或改变俯仰，滚轮可拉近拉远；触屏可双指拖动或捏合。◎ 恢复当前区域的默认距离。单击地面寻路；按住左键拖动持续跟随指向，松手停步。点敌人攻击。</p><div class="modalactions">'+btn("close",mode==="raid"?"返回行动":"返回整备区")+'</div>')
+ openHelp("FIELD MANUAL / 操作指南",'<h2>禁区生存手册</h2><p>靠近容器按 F 蹲下翻找，再按 F 或移动即可起身。品级越高，辨识越久。同类材料可自动补叠；右键看物志和上限，拖到同类堆可合并。点选或按对应数字可以快速装包，也可以将物品拖到连续空格，右键或长按选择使用、装备或转移。搜索时禁区时间照常流逝，遇敌可立即离开。打开行囊可放下占位太大的物资。返回入口的碧色撤离阵，按 F 并留在阵内，倒计时结束即可带出战利品。随时都可以提前撤离。</p><div class="controlgrid">'+[["WASD","方向移动"],["G","开火 · Tab 切换目标"],["F","搜刮／结阵"],["空格","鲲鹏跃迁"],["V","道统神通"],["1","服用回春丹（搜索时为拾取）"],["B / U","人物行装／武学"],["L / J","任务手册／经脉"],["N / M","九州舆图／区域路线"],["Esc","暂停行动"]].map(a=>'<div><kbd>'+a[0]+'</kbd>'+a[1]+'</div>').join("")+'</div><h3>出城、行猎与封境</h3><p>南渠广场向南进入渡市，北关步行到前庭，东堤药街石拱通药圃。靠近建筑门槛即可走进，或点门牌寻路。野外容器可搜，异兽稀材较少。找罗栓接护路悬赏，或在站台购入专用车票；天鼓禁炉和九尾镜宫的大妖分别有 22%、18% 概率掉落整本极品秘籍，必须活着带回才能研习。票在登车时验销。</p><h3>斗法与破招</h3><p>Q 连按三式，E 挑空后可接爪刃、雷经或御剑。按住 Shift 向正面架盾，受击前一瞬起盾可招架回灵。大妖脚下的线形、圆盘和空心环显示下一招的命中范围。Z / X 施放主副功，C 御命器，R 用符；G 开火，Tab 轮换锁敌。修行阵盘内可整备。</p><h3>追猎与渡劫</h3><p>夔牛在北门附近游荡，脚下出现红圈时跃迁躲避。击败它后搜索遗骸取得妖丹。积水中的目标会受到额外雷伤，连续开火会引发积水落雷。高灵压会引来更远处的敌人，也会延长撤离读条。</p><p>洞府可用妖丹和雷灵晶备齐渡劫供物。下一局在中央金色渡劫台开启仪式，留在阵域并避开落雷，完成筑基至金丹的突破。</p><p>探索时镜头跟随人物，剧情交谈时切入固定机位。按住鼠标右键拖动可环绕或改变俯仰，滚轮可拉近拉远；触屏可双指拖动或捏合。◎ 恢复当前区域的默认距离。用 WASD 行走，鼠标左键朝指针方向挥刀，可空挥或连续点击接三式斩。靠近人物、物件后按 F 交互。</p><div class="modalactions">'+btn("close",mode==="raid"?"返回行动":"返回整备区")+'</div>')
 }
 
 function codex(){fieldGuide()}
@@ -142,8 +141,8 @@ function fire(target=null){if(!licensed())return;
  else{const a=aimAt||{x:r.p.x+r.p.face*200,y:r.p.y-15};let dx=a.x-r.p.x,dy=a.y-r.p.y,l=Math.hypot(dx,dy)||1;fx(r.p,{x:r.p.x+dx/l*230,y:r.p.y+dy/l*230},"#6abaa7")}
 }
 function ability(){if(!licensed())return;const r=run;if(!combatReady())return;if(r.skill>0||r.p.qi<24){notify(r.skill>0?"神通重启中":"灵力不足");return}endSearch();pose(r.p,"cast",.75);r.p.qi-=24;r.skill=6+saved.wear*1.3;worldAudio.foley(["edge","shell","phantom"][saved.sect]);if(saved.sect===0){r.mobs.filter(a=>inReach(r.p,a,245)).forEach(a=>{fx(r.p,a,"#ffe291");hit(a,44);breakCast(a,1)});notify("磁轨剑阵 · 范围压制")}else if(saved.sect===1){r.guard=4;notify("应龙鳞盾 · 四秒护身")}else{r.hidden=4;notify("九尾幻形 · 匿踪疾行")}}
-function impulse(){let dx=Number(keys.has("d")||keys.has("arrowright"))-Number(keys.has("a")||keys.has("arrowleft"))+joy.x,dy=Number(keys.has("s")||keys.has("arrowdown"))-Number(keys.has("w")||keys.has("arrowup"))+joy.y;const a=spatial3D?diorama.axes():{c:1,s:0};return {dx:dx*a.c+dy*a.s,dy:(-dx*a.s+dy*a.c)*.61/.8}}
-function dash(){if(!licensed())return;const r=run;if(!r?.p.hp)return;guardUp();r.duel.buffer=false;if(r.dash>0||r.p.qi<12){notify(r.dash>0?"跃迁重启中":"灵力不足");return}let{dx,dy}=impulse();if(!dx&&!dy&&r.goal){dx=r.goal.x-r.p.x;dy=r.goal.y-r.p.y}if(!dx&&!dy){dx=Math.cos(facing(r.p));dy=Math.sin(facing(r.p))*.61/.8}let l=Math.hypot(dx,dy)||1;const a={...r.p};endSearch();pose(r.p,"dash",.42);r.slide={t:.19,dx:dx/l*(490-Math.min(115,bagWeight()*3)),dy:dy/l*(370-Math.min(85,bagWeight()*2)),ghost:0};r.goal=null;r.p.qi-=12;r.inv=.5;r.dash=2;fx(a,r.p,"#c7f5ff");beep(480,.12)}
+function impulse(){let dx=Number(keys.has("d"))-Number(keys.has("a"))+joy.x,dy=Number(keys.has("s"))-Number(keys.has("w"))+joy.y;const a=spatial3D?diorama.axes():{c:1,s:0};return {dx:dx*a.c+dy*a.s,dy:(-dx*a.s+dy*a.c)*.61/.8}}
+function dash(){if(!licensed())return;const r=run;if(!r?.p.hp)return;guardUp();r.duel.buffer=false;if(r.dash>0||r.p.qi<12){notify(r.dash>0?"跃迁重启中":"灵力不足");return}let{dx,dy}=impulse();if(!dx&&!dy){dx=Math.cos(facing(r.p));dy=Math.sin(facing(r.p))*.61/.8}let l=Math.hypot(dx,dy)||1;const a={...r.p};endSearch();pose(r.p,"dash",.42);r.slide={t:.19,dx:dx/l*(490-Math.min(115,bagWeight()*3)),dy:dy/l*(370-Math.min(85,bagWeight()*2)),ghost:0};r.goal=null;r.p.qi-=12;r.inv=.5;r.dash=2;fx(a,r.p,"#c7f5ff");beep(480,.12)}
 function med(){const r=run;if(!r?.p.hp)return;if(!r.meds||r.p.hp>=100){notify(r.meds?"气血充盈":"回春丹已用尽");return}endSearch();pose(r.p,"heal",.75);r.meds--;r.p.hp=Math.min(100,r.p.hp+40+(saved.origin.root==="wood"?6:0));pop(r.p,"回春","#b1ffc8");worldAudio.foley("ceramic")}
 const radius=74;
 function anchors(){return [...run.nodes.filter(n=>!n.taken&&!n.concealed),...fieldSites()]}
@@ -174,11 +173,10 @@ function update(dt,searchDelta=dt){
  if(r.slide){const z=r.slide,n=Math.min(dt,z.t);move(p,z.dx*n,z.dy*n);z.t-=n;z.ghost-=dt;
   if(z.ghost<=0){r.fx.push({ghost:true,x:p.x,y:p.y,face:p.face,life:.16});z.ghost=.045}
   if(z.t<=.001)r.slide=null}
- let {dx,dy}=impulse();if(dx||dy){r.goal=null;r.beyond=null;if(r.search)endSearch()}
- if(r.goal){const d=dist(p,r.goal),dest=r.goal;if((dest.node&&d<radius-12&&clearLine(p,dest))||d<3){if(!dest.node&&clearLine(p,dest)){p.x=dest.x;p.y=dest.y}if(!nextWaypoint(r)){r.goal=null;if(dest.node)interact(dest.node)}}else{dx=dest.x-p.x;dy=(dest.y-p.y)/.8}}
- p.moving=false;const len=Math.hypot(dx,dy);if(len){const speed=(r.duel.block?55:r.hidden?212:145)*(1-bagWeight()*.007),ox=p.x,oy=p.y;move(p,dx/len*speed*dt,dy/len*speed*.8*dt);if(Math.abs(dx)>.1)p.face=dx>0?1:-1;p.moving=Math.hypot(p.x-ox,p.y-oy)>.02;if(p.moving)p.walk+=dt*12;if(r.goal&&Math.hypot(p.x-ox,p.y-oy)<.04)r.goal=null}
+ let {dx,dy}=impulse();if((dx||dy)&&r.search)endSearch()
+ p.moving=false;const len=Math.hypot(dx,dy);if(len){const speed=(r.duel.block?55:r.hidden?212:145)*(1-bagWeight()*.007),ox=p.x,oy=p.y;move(p,dx/len*speed*dt,dy/len*speed*.8*dt);if(Math.abs(dx)>.1)p.face=dx>0?1:-1;p.moving=Math.hypot(p.x-ox,p.y-oy)>.02;if(p.moving)p.walk+=dt*12;}
  if(continueValley(r.room,r))return;
- if(r.search)searchTick(Math.min(searchDelta,Math.max(0,(performance.now()-r.searchSince)/1000)));if(keys.has("g")||keys.has("j")||pointerHeld)fire();
+ if(r.search)searchTick(Math.min(searchDelta,Math.max(0,(performance.now()-r.searchSince)/1000)));if(keys.has("g")||keys.has("j"))fire();
  if(r.channel){if(dist(p,r.channel.a)>radius){r.channel=null;notify("已离开交互范围")}else if((r.channel.t+=dt)>=r.channel.len){claim();if(!run)return}}
  if(r.rite){let t=r.rite;t.t-=dt;t.next-=dt;if(dist(p,t.center||altar)>165){r.rite=null;saved.injury=Math.min(3,saved.injury+1);save();notify("离开阵域 · 渡劫中断，留下道伤")}else if(t.t<=0&&!t.demon?.hp){r.rite=null;saved.rank=Math.max(saved.rank,t.advanced?2:1);save();beep(920,.4);notify(realm().name+"已成 · 经脉承载与符匣扩容")}else if(t.next<=0){hazard(p.x,p.y,57,22);t.next=1.7}}
  for(const m of r.mobs){if(!m.hp)continue;m.cool-=dt;m.flash=Math.max(0,m.flash-dt);m.stun=Math.max(0,m.stun-dt);if(m.stun||m.air>.25)continue;
@@ -298,10 +296,44 @@ function paintValley(g,left,top){
   g.drawImage(cottageCutaway,left+800+x,top+800+y,w,h)
  }
 }
+const loadingLayer=$("#sceneLoading"),loadingText=$("#sceneLoadingText"),retryArtButton=loadingLayer.querySelector("button");
+let sceneArtBusy=true,artWaitSince=performance.now(),artArea="",pendingSceneArt=[];
+function sceneArtReady(environment,scene,withCitizens){
+ const required=new Set([heroIdleArt,actorPoses,...environment]);
+ if(withCitizens){required.add(residentArt);required.add(residentLifeArt);if(scene==="station")required.add(stationWaitArt)}
+ if(run)for(const m of run.mobs)if(m.hp>0&&!m.innerDemon)required.add(picture("unit-"+(m.kind==="echofox"?"fox":m.kind)+".png"));
+ pendingSceneArt=[];
+ for(const img of required)if(img instanceof HTMLImageElement&&(!img.complete||!img.naturalWidth)){
+  if(img.fetchPriority!=="high")img.fetchPriority="high";
+  pendingSceneArt.push(img)
+ }
+ if(!pendingSceneArt.length){
+  if(sceneArtBusy){sceneArtBusy=false;loadingLayer.hidden=true}
+  return true
+ }
+ if(!sceneArtBusy||artArea!==scene){artWaitSince=performance.now();artArea=scene;resetInput()}
+ sceneArtBusy=true;loadingLayer.hidden=false;
+ const failed=pendingSceneArt.some(img=>img.complete&&!img.naturalWidth);
+ const message=failed?"部分场景美术未能载入":performance.now()-artWaitSince>12000?"场景美术仍在载入":"正在载入场景美术";
+ if(loadingText.textContent!==message)loadingText.textContent=message;
+ retryArtButton.hidden=!failed&&performance.now()-artWaitSince<=12000;
+ return false
+}
+function retrySceneArt(){
+ const stamp=Date.now();artWaitSince=performance.now();
+ for(const img of pendingSceneArt){
+  const url=artSource(img.dataset.asset);
+  if(!url||img.complete&&img.naturalWidth)continue;
+  img.src=url.startsWith("data:")?url:url+(url.includes("?")?"&":"?")+"retry="+stamp
+ }
+}
 function drawPaintedScene(){
  const background=run?roomArt[run.room]:mode==="city"?cityArt[city.area]:mode==="den"?caveSiteArt:roomArt[approach];
  const origin=valleyViewOrigin(run?.room||(mode==="city"?city.area:""));
- const image=origin&&(valleyPlate.naturalWidth||city?.area==="cottage")?valleyPlate:background||terrain;
+ const image=origin?valleyPlate:background||terrain,area=run?.room||(mode==="city"?city.area:mode==="den"?"den":approach);
+ const sheets=[image];if(area==="cottage")sheets.push(cottageCutaway);
+ if(area==="den"&&saved.estate.built.length)sheets.push(caveBuiltArt);
+ if(!sceneArtReady(sheets,area,mode==="city"&&roomsCity[area].spots.some(s=>s.kind==="npc"||s.local)))return;
  ctx.save();ctx.translate(-view.x,-view.y);ctx.scale(view.s,view.s);
  if(image===valleyPlate)paintValley(ctx,-800-origin[0],-800-origin[1]);else paintBackdrop(ctx,image);
  if(depthOfField&&image.naturalWidth)drawBackdropFocus(image);
@@ -311,29 +343,30 @@ function drawPaintedScene(){
 }
 function draw(){
  camera();spatial3D=renderStage();ctx.clearRect(0,0,width,height);
- if(spatial3D)stageHud();else drawPaintedScene();
+ if(spatial3D){if(sceneArtBusy)return;stageHud()}else{drawPaintedScene();if(sceneArtBusy)return}
  if(panelName==="fishing")paintFishingLine();
  if(run&&run.flash>0){ctx.fillStyle="rgba(152,25,17,"+run.flash*.37+")";ctx.fillRect(0,0,width,height)}
  if(mode!=="city"&&(time-lastMapTime>.12||mode!==lastMapMode)){mapPaint();lastMapTime=time;lastMapMode=mode}
 }
 let lastHudTime=0,lastMapTime=-1,lastMapMode="";
-function loop(now){const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed);last=now;if(!document.hidden){time+=dt;if(panelName==="fishing"){if(run)update(dt,elapsed);tickFishing()}if(mode==="city"&&city.area==="station"&&modal.open&&panelName==="fixture")refreshRailBoard();if(!modal.open){advanceMarch();if(run)update(dt,elapsed);else if(mode==="den")denTick(dt);else if(mode==="city")cityTick(dt)}draw()}requestAnimationFrame(loop)}
+function loop(now){const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed);last=now;if(!document.hidden){if(!sceneArtBusy){time+=dt;if(panelName==="fishing"){if(run)update(dt,elapsed);tickFishing()}if(mode==="city"&&city.area==="station"&&modal.open&&panelName==="fixture")refreshRailBoard();if(!modal.open){if(run)update(dt,elapsed);else if(mode==="den")denTick(dt);else if(mode==="city")cityTick(dt)}}draw()}requestAnimationFrame(loop)}
 const orbitMenu=document.querySelector(".orbit-tools"),wideToolbar=matchMedia("(min-width:1241px)");
 function fitOrbitMenu(){orbitMenu.open=wideToolbar.matches}
 fitOrbitMenu();wideToolbar.addEventListener("change",fitOrbitMenu);
 document.addEventListener("pointerdown",e=>{if(!wideToolbar.matches&&orbitMenu.open&&!orbitMenu.contains(e.target))orbitMenu.open=false});
 orbitMenu.addEventListener("keydown",e=>{if(e.key==="Escape"&&orbitMenu.open){e.preventDefault();e.stopPropagation();orbitMenu.open=false;orbitMenu.querySelector("summary").focus()}});
 function action(a){
+ if(a==="retrySceneArt"){retrySceneArt();return}
  if(run?.defeatAt!=null&&a!=="sound")return;
  if(journeyAction(a)||fishingAction(a))return;
  if(panelName==="title"||panelName==="loadMenu"&&!key)return;
  if(folioAction(a)||conversationAction(a)||kitAction(a)||valleyAction(a))return;
  if(a.startsWith("surveyWalk:")&&run&&surveyFields[run.room]&&panelName==="surveyMap"){
-  const s=run.rooms[run.room].sites[Number(a.slice(11))];if(s){closePanel();if(dist(run.p,s)<radius&&clearLine(run.p,s))interact(s);else setDestination(run,run.p,s,s)}return
+  const s=run.rooms[run.room].sites[Number(a.slice(11))];if(s){closePanel();notify("目标："+siteTitle(s)+" · 沿路线步行，到达后按 F")}return
  }
  if(estateAction(a))return;
  if(a==="forge"&&!run&&!saved.estate.owned){foundationPanel("claim");return}
- if(a==="beginPrologue"&&panelName==="prologue"){closePanel();guideTo("netkeeper");return}
+ if(a==="beginPrologue"&&panelName==="prologue"){closePanel();enterCity("village","cottage");guideTo("netkeeper");return}
  if(a==="skills"){skillSheet();return}if(a==="skillLoadout"&&!run&&licensed()){martialFolio("manuals");return}if(originAction(a))return;
  if(a.startsWith("cam")){if(a==="camReset")diorama.reset();if(a==="camNear"||a==="camFar")diorama.zoom(a==="camNear"?.20:-.20);if(a==="camLeft"||a==="camRight")setDioramaAngle(a==="camLeft"?-.35:.35);return}if(a==="target"){cycleTarget();return}
  if(cultAction(a))return;
@@ -348,7 +381,7 @@ function action(a){
  if(!run){
   if(a==="forge"){enterDen();return}if(a==="codex"){codex();return}if(a==="start"){start();return}
   if(mode==="den"){if(a==="denUse"){selectFacility(nearestStation());return}
-   if(a.startsWith("walk-")){selectFacility(stations.find(s=>s.id===a.slice(5)));return}
+   if(a.startsWith("walk-")){const s=stations.find(s=>s.id===a.slice(5));if(s)notify("目标："+stationTitle(s)+" · 靠近后按 F");return}
    workAt(a)
   }return
  }
@@ -360,9 +393,14 @@ function action(a){
  if(modal.open)return;
  ({tech:()=>setTechExpanded(!frame.classList.contains("tech-open")),melee:()=>melee(),launch:()=>melee(true),main:()=>castManual(0),sub:()=>castManual(1),relic:invokeRelic,seal:castSeal,fire:()=>fire(),skill:ability,dash,med,interact:()=>interact(),pack,pause})[a]?.()
 }
-document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&!b.disabled)action(b.dataset.act)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.disabled)return;
+ const command=b.dataset.act;
+ if(["cityUse","denUse","interact"].includes(command)&&e.pointerType!=="touch"){
+  notify("靠近目标后按 F 交互");return
+ }
+ action(command)});
 $("#closeModal").onclick=closePanel;modal.addEventListener("cancel",e=>{e.preventDefault();closePanel()});modal.addEventListener("click",e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closePanel()}});
-window.addEventListener("keydown",e=>{if(run?.defeatAt!=null)return;let k=e.key.toLowerCase();if(folioKey(e,k))return;if(modal.open){if(panelName==="fishing"&&k==="f"){e.preventDefault();if(!e.repeat)fishingAction(["waiting","running","bite"].includes(fishing?.phase)?"fish:pull":"fish:cast");return}if(panelName==="dialogue"&&k==="f"&&!e.repeat){e.preventDefault();conversationAction("speechNext");return}if((k==="b"&&["safeBag","pack"].includes(panelName)||k==="escape"&&["prologue","dialogue"].includes(panelName))&&!e.repeat){e.preventDefault();closePanel()}return}if(k==="b"&&!run&&!e.repeat){openKit();return}if(k==="l"&&!e.repeat){journal(contracts[activeQuest()]?.line);return}if(k==="escape"&&!run&&!e.repeat){e.preventDefault();saveMenu();return}if(mode==="home")return;
+window.addEventListener("keydown",e=>{if(run?.defeatAt!=null)return;let k=e.key.toLowerCase();if(sceneArtBusy&&!modal.open)return;if(folioKey(e,k))return;if(modal.open){if(panelName==="fishing"&&k==="f"){e.preventDefault();if(!e.repeat)fishingAction(["waiting","running","bite"].includes(fishing?.phase)?"fish:pull":"fish:cast");return}if(panelName==="dialogue"&&k==="f"&&!e.repeat){e.preventDefault();conversationAction("speechNext");return}if((k==="b"&&["safeBag","pack"].includes(panelName)||k==="escape"&&["prologue","dialogue"].includes(panelName))&&!e.repeat){e.preventDefault();closePanel()}return}if(k==="b"&&!run&&!e.repeat){openKit();return}if(k==="l"&&!e.repeat){journal(contracts[activeQuest()]?.line);return}if(k==="escape"&&!run&&!e.repeat){e.preventDefault();saveMenu();return}if(mode==="home")return;
  if(mode==="city"){if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();keys.add(k);if(!e.repeat){if(k==="f")interactCity(nearestCitizen());if(k==="m")cityDirectory()}return}
  if(mode==="den"){if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();keys.add(k);if(k==="f"&&!e.repeat)selectFacility(nearestStation());return}
  if(k==="tab"){e.preventDefault();if(!e.repeat)cycleTarget();return}
@@ -378,44 +416,29 @@ function worldPos(e){const box=world.getBoundingClientRect();if(spatial3D)return
  return {x,y}
 }
 const orbitGesture=bindOrbit(world);
-function beginMarch(owner,ground,e){
- owner.beyond=null;owner.crossing="";if(inside(ground.x,ground.y))setDestination(owner,owner.p,ground);else if(!acrossValley(owner,ground))return;
- if(e.pointerType!=="mouse")return;
- march={owner,id:e.pointerId,x:e.clientX,y:e.clientY,initialX:e.clientX,initialY:e.clientY,drag:false,next:0};world.setPointerCapture(e.pointerId)
-}
-function advanceMarch(){
- if(!march?.drag||time<march.next)return;const t=march;t.next=time+.12;
- const ground=worldPos({clientX:t.x,clientY:t.y}),p=t.owner.p;
- if(!inside(ground.x,ground.y)){if(!acrossValley(t.owner,ground))t.owner.goal=null;return}
- t.owner.crossing="";t.owner.beyond=null;
- if(dist(p,ground)<4)return;
- if(clearLine(p,ground)){t.owner.path=[];t.owner.goal=ground}else if(!t.last||dist(t.last,ground)>14||!t.owner.goal){setDestination(t.owner,p,ground);t.last=ground}
-}
-function endMarch(e){if(march&&(!e||e.pointerId===march.id)){if(march.drag){march.owner.goal=null;march.owner.path=[]}march=null}}
-function clickWorld(e){
- if(modal.open||(spatial3D&&orbitGesture()))return;
- const ground=worldPos(e),tag=spatial3D?clickedLabel(e):null;
- if(mode==="city"){
-  const spots=roomsCity[city.area].spots;
-  const furniture=spots.find(s=>s.furniture&&hitFurniture(e,s.furniture));
-  const spot=tag||furniture||screenHit(e,spots,s=>s.kind==="npc"||s.local?residentHeight(s):24*surveyScale);
-  city.hint="";if(spot)walkCity(spot);else beginMarch(city,ground,e);return
+function sceneAttack(e){
+ if(modal.open||sceneArtBusy||orbitGesture())return;
+ const owner=run||(mode==="city"?city:mode==="den"?den:null);if(!owner)return;
+ const p=owner.p,target=run?targetAtScreen(e):null,point=target||worldPos(e);
+ let dx=point.x-p.x,dy=(point.y-p.y)/.61;
+ if(spatial3D&&!target&&point.x===-100000&&point.y===-100000){
+  const [x,y]=eventXY(e),[px,py]=projectDiorama(p.x,p.y,0),{c,s}=diorama.axes();
+  dx=(x-px)*c+(y-py)*s;dy=-(x-px)*s+(y-py)*c
  }
- if(mode==="den"){const s=tag||screenHit(e,stations,()=>30*surveyScale);if(s)selectFacility(s);else if(inside(ground.x,ground.y))beginMarch(den,ground,e);return}
- if(!run)return;aimAt=ground;const target=!tag&&targetAtScreen(e);
- if(target){run.target=target;if(!licensed()){
-   const p=run.p;p.heading=Math.atan2((target.y-p.y)/.61,target.x-p.x);p.face=target.x<p.x?-1:1;
-   if(inReach(p,target,88))melee();else{setDestination(run,p,target);notify("靠近溪兽，按 Q 挥刀或点选近身目标")}return
-  }if(groundDistance(target,run.p)>320){notify("目标超出射程 · 靠近后开火");return}fire(target);if(e.pointerType!=="touch"){pointerHeld=true;world.setPointerCapture(e.pointerId)}return}
- const node=tag||screenHit(e,anchors(),n=>(n.type==="container"?36:24)*surveyScale);
- if(node){if(dist(node,run.p)<radius)interact(node);else setDestination(run,run.p,node,node);return}
- beginMarch(run,ground,e)
+ const heading=Number.isFinite(dx+dy)&&(Math.abs(dx)+Math.abs(dy)>.01)?Math.atan2(dy,dx):facing(p);
+ if(run){melee(false,heading);return}
+ if(time<(p.practiceLock||0))return;
+ const step=time<(p.practiceChain||0)?(p.practiceStep||0)%3+1:1;
+ const duration=[0,.26,.29,.44][step];
+ p.heading=heading;p.face=Math.cos(heading)<0?-1:1;
+ p.practiceStep=step;p.practiceChain=time+.88;p.practiceLock=time+duration;
+ pose(p,"melee"+step,duration+.06);worldAudio.foley("swing",step===3?1.1:.76)
 }
-world.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch"&&e.button===0)clickWorld(e)});
-world.addEventListener("pointerup",e=>{if(e.pointerType==="touch")clickWorld(e)});
-world.addEventListener("pointermove",e=>{if(run)aimAt=worldPos(e);if(march?.id===e.pointerId){march.x=e.clientX;march.y=e.clientY;if(Math.hypot(march.x-march.initialX,march.y-march.initialY)>4)march.drag=true}});for(const type of ["pointerup","pointercancel","lostpointercapture"])world.addEventListener(type,endMarch);window.addEventListener("pointerup",()=>pointerHeld=false);world.addEventListener("pointercancel",()=>pointerHeld=false);
+world.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch"&&e.button===0)sceneAttack(e)});
+world.addEventListener("pointerup",e=>{if(e.pointerType==="touch")sceneAttack(e)});
+world.addEventListener("pointermove",e=>{if(run&&!modal.open&&!sceneArtBusy)aimAt=worldPos(e)});
 const stick=$("#stick");let stickId=null;function setStick(e){const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,l=Math.hypot(x,y),f=l>25?25/l:1;joy={x:x*f/25,y:y*f/25};stick.firstElementChild.style.transform="translate("+x*f+"px,"+y*f+"px)"}
-stick.onpointerdown=e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e)};stick.onpointermove=e=>{if(e.pointerId===stickId)setStick(e)};stick.onlostpointercapture=()=>{stickId=null;joy={x:0,y:0};stick.firstElementChild.style.transform=""};
+stick.onpointerdown=e=>{if(e.pointerType!=="touch"||sceneArtBusy)return;stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e)};stick.onpointermove=e=>{if(e.pointerId===stickId)setStick(e)};stick.onlostpointercapture=()=>{stickId=null;joy={x:0,y:0};stick.firstElementChild.style.transform=""};
 document.addEventListener("visibilitychange",()=>{if(document.hidden){if(!run)save();resetInput();pause()}});window.addEventListener("blur",()=>{resetInput();if(mode==="raid")pause()});window.addEventListener("resize",resize);
 initDiorama(frame,world);Art.mount();chooseApproach("garden");resize();
 const sceneLink=startData&&launchParams.get("slot")===requestedSlot?launchParams.get("scene"):null;

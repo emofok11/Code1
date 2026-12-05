@@ -39,12 +39,17 @@ function searchPoseCell(p,now){
  const elapsed=Math.max(0,now-(p.searchStarted??now)),step=elapsed<.24?count+Math.min(3,Math.floor(elapsed/.06)):Math.floor((elapsed-.24)*5)%count;
  return {image:kneelSheet,src:[step%4*256,Math.floor(step/4)*256,256,256],height:humanArtHeight}
 }
-function pose(p,name,duration){p.pose=name;p.poseStart=time;p.poseUntil=time+duration}
+function pose(p,name,duration){p.pose=name;p.poseStart=time;p.poseUntil=time+duration;
+ if(name.startsWith("melee")||name==="launcher")p.strikeHeading=facing(p)
+}
 function drawHero(p,size,alpha=1){
  let action=time<(p.poseUntil||0)?p.pose:null;
  if(run?.duel?.block&&action!=="parry")action="block";
  if(run?.search)action="search";
- if(action&&drawMartialPose(p,size,alpha,action))return;
+ if(action){
+  const striking=(action.startsWith("melee")||action==="launcher")&&Number.isFinite(p.strikeHeading);
+  if(drawMartialPose(striking?{...p,face:Math.cos(p.strikeHeading)<0?-1:1}:p,size,alpha,action))return
+ }
  if(!action&&run?.search)action="search";
  if(!action&&run?.channel)action="cast";
  if(!action)action=p.moving?"run":"idle";

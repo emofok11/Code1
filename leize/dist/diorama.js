@@ -411,6 +411,13 @@ const diorama=(()=>{
   const origin=valleyViewOrigin(scene)||[0,0];
   const modelKey=valleyOrigins[scene]?"riverBasin/"+Number(winchNeeded()):scene==="den"?"den/"+saved.estate.built.join(","):scene;
   const s=cache.get(modelKey)||sceneMesh(scene,layout);if(!cache.has(modelKey)){cache.set(modelKey,s);if(cache.size>3){const key=cache.keys().next().value;gl.deleteBuffer(cache.get(key).buffer);gl.deleteBuffer(cache.get(key).propBuffer);gl.deleteBuffer(cache.get(key).panels.buffer);cache.delete(key)}}
+  if(!s.sceneArt){
+   const valley=!!valleyViewOrigin(scene);
+   s.sceneArt=[...new Set([worldImages.details,worldImages.floors,valley?worldImages.valleyVista:worldImages.sky,
+    valley?worldImages.valleyMaterials:districtPlans[scene]?worldImages.districtStone:null,
+    scene==="street"?worldImages.concept:null,...s.panels.ranges.map(range=>range.image)])]
+  }
+  if(!sceneArtReady(s.sceneArt,scene,actors.some(a=>a.kind==="citizen")))return true;
   const ratio=Math.min(devicePixelRatio||1,1.35,Math.sqrt(1650000/(width*height)));const w=Math.round(width*ratio),h=Math.round(height*ratio);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   camera(scene,focus,width,height,view.s);const eye=projection(focus.x,focus.y,38);
@@ -452,7 +459,7 @@ const diorama=(()=>{
   gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(main.shadowPass,1);subjects();
   gl.disable(gl.BLEND);gl.disable(gl.STENCIL_TEST);gl.depthMask(true);gl.uniform1f(main.shadowPass,0);subjects();painter.paint(s,actors,time,shot,haze,eye,ratio,rail,bore,foxBase,origin);
-  lighting.end(focusBand(eye));return true
+  lighting.end(focusBand(eye));return painter.uploadFailed()?selectRenderer(false):true
  }
  return {init,render,project:projection,unproject,ready:()=>ready,
   rotate:(dx,dy=0)=>{controls.yaw=(controls.yaw+dx)%(Math.PI*2);controls.pitch=Math.min(1.12,Math.max(.20,controls.pitch+dy));return controls.yaw},

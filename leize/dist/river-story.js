@@ -185,7 +185,7 @@ function valleyAction(a){
    signalQuestUpdate("铜缆已解除 · 待撤回");
   }else{
    const quarry=run.mobs.filter(m=>m.hp>0).sort((a,b)=>dist(a,run.p)-dist(b,run.p))[0];
-   if(quarry){run.tracks=true;run.target=quarry;worldAudio.foley("leaves");setDestination(run,run.p,quarry);pop(quarry,"溪兽足迹","#ffe2a4");signalQuestUpdate("发现溪兽足迹 · 沿兽径驱兽")}
+   if(quarry){run.tracks=true;run.target=quarry;worldAudio.foley("leaves");pop(quarry,"溪兽足迹","#ffe2a4");signalQuestUpdate("发现溪兽足迹 · 沿兽径驱兽")}
   }
  }
  updateHud();return true;

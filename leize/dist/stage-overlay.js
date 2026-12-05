@@ -44,7 +44,7 @@ function stageHud(){
  if(conversation||panelName==="prologue"||panelName==="fishing"){labelHits=[];return}
  stageLabels.length=0;ctx.save();
  let dest=null;
- if(mode==="city"){const q=activeQuest(),target=q&&targetFor(q);dest=city.goal;
+ if(mode==="city"){const q=activeQuest(),target=cityGuideMark()||(q&&targetFor(q));dest=city.goal;
   for(const s of roomsCity[city.area].spots){
    const npc=s.kind==="npc",flag=npc?flagFor(s.id):"",d=dist(city.p,s);
    const reach=s.id===target||flag||s.id==="valleyPass"||s.id==="cityPass"?830:city.area==="street"?(npc?250:210):495;

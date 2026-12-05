@@ -81,23 +81,22 @@ function createPaintStage(gl,makeProgram){
  c.rgb=mix(c.rgb*vec3(.99,.985,1.015),haze,fog);gl_FragColor=vec4(c.rgb,c.a*opacity);}
  `;
  const pr=makeProgram(positions,material,["position","uv"],["pivot","orbit","lens","shadowPass","shadowBase","flight","flightTime","railPose","part","foxBase","art","actorScreen","veil","haze","opacity","people"]);
- const actorBuf=gl.createBuffer(),texCache=new Map(),decoded=new WeakSet(),decoding=new WeakSet();let seq=0;
- function prepare(img){
-  decoding.add(img);img.decode().then(()=>decoded.add(img),()=>decoding.delete(img))
- }
- for(const img of [...Object.values(worldImages),actorPoses,heroIdleArt,residentArt,residentLifeArt,stationWaitArt])if(img instanceof HTMLImageElement)prepare(img);
+ const actorBuf=gl.createBuffer(),texCache=new Map(),maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+ let seq=0,uploadFailed=false;
  function imageTexture(img,linear=true){
-  if(img instanceof HTMLImageElement&&!decoded.has(img)){
-   if(!img.complete||!img.naturalWidth)return null;
-   if(!decoding.has(img))prepare(img);
-   return null
-  }
+  if(img instanceof HTMLImageElement&&(!img.complete||!img.naturalWidth))return null;
   const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;if(!w||!h)return null;
   let entry=texCache.get(img);if(entry){entry.used=seq;return entry.texture}
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
-  if(gl.getError()!==gl.NO_ERROR){gl.deleteTexture(t);return null}
+  let source=img;
+  if(Math.max(w,h)>maxTexture){
+   const scale=maxTexture/Math.max(w,h);source=document.createElement("canvas");
+   source.width=Math.max(1,Math.round(w*scale));source.height=Math.max(1,Math.round(h*scale));
+   source.getContext("2d").drawImage(img,0,0,source.width,source.height)
+  }
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+  if(gl.getError()!==gl.NO_ERROR){gl.deleteTexture(t);uploadFailed=true;return null}
   for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
   for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,linear?gl.LINEAR:gl.NEAREST);
   texCache.set(img,{texture:t,used:seq});return t
@@ -180,5 +179,5 @@ function createPaintStage(gl,makeProgram){
   gl.depthMask(true);gl.disable(gl.BLEND);
   if(texCache.size>120){for(const [k,v] of texCache)if(v.used<seq-45&&!Object.values(worldImages).includes(k)){gl.deleteTexture(v.texture);texCache.delete(k)}}
  }
- return {panels,paint,imageTexture}
+ return {panels,paint,imageTexture,uploadFailed:()=>uploadFailed}
 }

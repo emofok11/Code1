@@ -64,3 +64,8 @@ body[data-mode=city] .city-hud section{position:static;background:none;border:0;
 .valley-study{display:block;width:100%;max-height:155px;object-fit:cover;margin:0 0 14px;border:1px solid #88765066}
 
 .sound-options{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin:8px 0 12px}
+
+#sceneLoading{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:#122429;color:#eddfbf;text-align:center}
+#sceneLoading[hidden],#sceneLoading button[hidden]{display:none}
+#sceneLoading p{margin:0;font-size:15px;letter-spacing:.08em}
+#sceneLoading button{margin-top:14px;padding:6px 17px;border:1px solid #9e9879;background:#21383a;color:inherit;cursor:pointer}

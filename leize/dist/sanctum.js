@@ -19,13 +19,7 @@ function enterDen(from=""){
 }
 function nearestStation(){return stations.filter(s=>dist(s,den.p)<83).sort((a,b)=>dist(a,den.p)-dist(b,den.p))[0]}
 function denTick(dt){
- let {dx,dy}=impulse();if(dx||dy)den.goal=null;
- const p=den.p,g=den.goal;p.moving=false;
- if(g){
-  const reach=g.node===denCityGate?23:g.node?55:7;
-  if(dist(p,g)<reach){if(!nextWaypoint(den)){den.goal=null;if(g.node){openStation(g.node);return}}}
-  else{dx=g.x-p.x;dy=(g.y-p.y)*205/170}
- }
+ const {dx,dy}=impulse(),p=den.p;p.moving=false;
  let len=Math.hypot(dx,dy);if(len){const ox=p.x,oy=p.y;move(p,dx/len*205*dt,dy/len*170*dt);p.moving=dist(p,{x:ox,y:oy})>.02;if(p.moving){if(Math.abs(dx)>.1)p.face=dx>0?1:-1;p.walk+=dt*13}}
  if(p.moving&&dist(p,denCityGate)<23){openStation(denCityGate);return}
  const s=nearestStation();$("#denPrompt").textContent=s?"F · "+stationTitle(s)+"　"+(stationBuilt(s.id)?s.tip:"查看建造所需材料"):"南侧山门通往云川城 · 东侧出山阵通往雷泽";
@@ -36,7 +30,7 @@ function drawDen(){
  if(!spatial3D)drawHero(p,64);if(den.goal)ellipse(den.goal.x,den.goal.y,9,4,"#d4ffcc")
 }
 function selectFacility(s){
- if(!s)return;if(dist(den.p,s)<83)openStation(s);else setDestination(den,den.p,s,s)
+ if(s&&dist(den.p,s)<83)openStation(s)
 }
 function openStation(s,msg=""){
  if(mode!=="den"||!s||dist(den.p,s)>=83)return;den.goal=null;den.station=s.id;

@@ -2,9 +2,9 @@
 const groundDistance=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/.61);
 function inReach(source,target,reach){return target.hp>0&&groundDistance(source,target)<=reach&&combatSight(source,target)}
 function targetsIn(reach){return run.mobs.filter(m=>inReach(run.p,m,reach))}
-function headingTargets(reach){
+function headingTargets(reach,angle=facing(run.p)){
  const p=run.p;
- const a=facing(p),c=Math.cos(a),s=Math.sin(a);
+ const c=Math.cos(angle),s=Math.sin(angle);
  return targetsIn(reach).filter(m=>{const x=m.x-p.x,y=(m.y-p.y)/.61;return x*c+y*s>=-14&&Math.abs(-x*s+y*c)<reach*.88})
 }
 function combatReady(){return run&&run.p.hp>0&&mode==="raid"&&!modal.open&&!run.channel&&!run.duel.block}
@@ -16,20 +16,21 @@ function breakCast(m,duration){
 function cueStrike(m,amount,color="#f6c98e",sound=saved.practice.arm){
  if(m.hp<=0)return;worldAudio.foley(sound);fx(run.p,m,color);hit(m,amount)
 }
-function melee(launch=false){if(launch&&!licensed())return;
+function melee(launch=false,angle){if(launch&&!licensed())return;
  if(!combatReady())return;const r=run,d=r.duel,p=r.p;
- if(d.lock>0){if(!launch&&d.lock<.14)d.buffer=true;return}
+ if(d.lock>0){if(!launch&&d.lock<.14){d.buffer=true;d.bufferAngle=angle}return}
  if(launch&&p.qi<9){notify("挑空需要 9 灵力");return}
  endSearch();r.goal=null;r.hidden=0;
+ if(Number.isFinite(angle)){p.heading=angle;p.face=Math.cos(angle)<0?-1:1}
  if(launch)p.qi-=9;
  const step=launch?0:(d.chain>0?d.combo%3+1:1);
  d.combo=step;d.chain=launch?0:.88;d.lock=launch?.49:[0,.26,.29,.44][step];d.buffer=false;
  pose(p,launch?"launcher":"melee"+step,d.lock+.06);r.noise=Math.min(20,r.noise+.55);
- d.swing={left:launch?.16:step===3?.18:.09,step,launch};worldAudio.foley("swing",launch||step===3?1.1:.76)
+ d.swing={left:launch?.16:step===3?.18:.09,step,launch,angle:facing(p)};worldAudio.foley("swing",launch||step===3?1.1:.76)
 }
-function resolveSwing(step,launch){
- const r=run,d=r.duel,p=r.p;emitTechnique(launch?"rise":"cut",step);
- const arm=saved.practice.arm,victims=headingTargets(arm==="whip"&&!launch?146:launch?91:step===3?106:89);
+function resolveSwing(step,launch,angle){
+ const r=run,d=r.duel,p=r.p;p.heading=angle;p.face=Math.cos(angle)<0?-1:1;emitTechnique(launch?"rise":"cut",step);
+ const arm=saved.practice.arm,victims=headingTargets(arm==="whip"&&!launch?146:launch?91:step===3?106:89,angle);
  for(const m of victims){
   const air=m.air>0,big=isGreatBeast(m);
   if(d.fold>0&&r.clock<d.foldUntil){d.fold--;cueStrike(m,26,"#f2b9f4","moonbook")}
@@ -95,11 +96,11 @@ function castSeal(){if(!licensed())return;
  emitTechnique(type==="spark"?"storm":type==="mist"?"mirror":"pulse");pose(r.p,"talisman",.6);flashRune(seals[type].glyph,type==="spark"?"#a8eaff":"#e4c998");worldAudio.foley(({spark:"bolt",mist:"phantom",calm:"breath"})[type]);updateHud()
 }
 function duelTick(dt){
- const d=run.duel;if(d.swing&&(d.swing.left-=dt)<=0){const q=d.swing;d.swing=null;resolveSwing(q.step,q.launch)}
+ const d=run.duel;if(d.swing&&(d.swing.left-=dt)<=0){const q=d.swing;d.swing=null;resolveSwing(q.step,q.launch,q.angle)}
  for(const key of ["chain","lock","parry","blockCD","scan","seal","relic","pressure"])d[key]=Math.max(0,d[key]-dt*(key==="pressure"?.55:1));
  d.manual=d.manual.map(a=>Math.max(0,a-dt));if(!d.block)d.brace=Math.min(65,d.brace+dt*8);
  if(d.lure&&(d.lure.t-=dt)<=0)d.lure=null;if(d.rune&&(d.rune.t-=dt)<=0)d.rune=null;
- if(d.buffer&&d.lock<=0){d.buffer=false;melee()}
+ if(d.buffer&&d.lock<=0){d.buffer=false;melee(false,d.bufferAngle)}
  for(const m of run.mobs)m.air=Math.max(0,(m.air||0)-dt)
 }
 function combatHud(){

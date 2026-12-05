@@ -1,10 +1,15 @@
 "use strict";
-const artRevision=document.querySelector('meta[name="game-build"]')?.content;
+const artRevisions=JSON.parse(document.getElementById("art-revisions")?.textContent||"{}");
+const pictureCache=new Map();
 function artSource(file){
  if(typeof offlineArt!=="undefined")return offlineArt[file];
- return artRevision?file+"?rev="+artRevision:file
+ return artRevisions[file]?file+"?rev="+artRevisions[file]:file
 }
-function picture(file){const image=new Image();image.src=artSource(file);return image}
+function picture(file){
+ if(pictureCache.has(file))return pictureCache.get(file);
+ const image=new Image();image.dataset.asset=file;image.fetchPriority="low";
+ pictureCache.set(file,image);image.src=artSource(file);return image
+}
 const roomArt={garden:picture("herb-garden.webp"),works:picture("machine-hall.webp"),home:picture("sanctum.webp")};
 const roomNames={court:"雷泽前庭",garden:"百草药圃",works:"荒废机造坊"};
 const point=(x,y)=>({x,y});
@@ -57,12 +62,6 @@ function routeTo(start,end,layout=activeFloor()){
   }
  }return []
 }
-function setDestination(owner,from,dest,node=null){
- const area=owner===city?city.area:owner===run?run.room:"";
- const path=(node?.hp==null&&(!march||!march.drag)&&walkingRoad(area,from,dest))||routeTo(from,dest);if(!path.length){notify("道路在此中断，请从岸边、巷口或门道绕行");return}
- owner.goal={...path.shift(),path,node:path.length?null:node,endNode:node}
-}
-function nextWaypoint(owner){const g=owner.goal;if(!g?.path?.length)return false;const pos=g.path.shift();owner.goal={...pos,path:g.path,node:g.path.length?null:g.endNode,endNode:g.endNode};return true}
 const landmark=(type,title,x,y,extra={})=>({type,title,x,y,...extra});
 function passage(to,title,x,y){return landmark("passage",title,x,y,{to})}
 function buildRooms(){

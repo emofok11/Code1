@@ -2,7 +2,7 @@
 const Art=(()=>{
  const cache={},units={};
  for(const k of ["player","bull","hound","rival","fox","grazer","stalker"]){
-  const img=new Image();img.onload=()=>{units[k]=img;mount()};img.src=artSource("unit-"+k+".png")
+  const img=picture("unit-"+k+".png");img.addEventListener("load",()=>{units[k]=img;mount()});if(img.complete&&img.naturalWidth)units[k]=img
  }
  function make(kind){
   const c=document.createElement("canvas"); c.width=48;c.height=48;const g=c.getContext("2d");

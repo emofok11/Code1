@@ -94,24 +94,19 @@ function guideTo(id){
  if(mode!=="city")return;
  const fieldGuides={raidTrace:"southWild",raidWorks:"southWild",raidLift:"southWild",raidGarden:"eastWild"};const target=locationIndex[id]||locationIndex[fieldGuides[id]]||locationIndex.board;
  const next=target.area===city.area?target.spot:nextCityDoor(city.area,target.area);
- if(!next)return;closePanel();city.hint=target.spot.id;walkCity(next);
+ if(!next)return;closePanel();city.hint=target.spot.id;
+ notify("目标："+next.title+" · WASD 前往，靠近后按 F");refreshCityHud(true)
 }
-function arriveCitySpot(spot){
- if(spot.kind==="den"){city.p.moving=false;refreshCityHud();return}
- interactCity(spot)
+function cityGuideMark(){
+ const target=locationIndex[city.hint];
+ if(!target)return "";
+ return target.area===city.area?target.spot.id:nextCityDoor(city.area,target.area)?.id
 }
-function walkCity(spot){city.crossing="";city.beyond=null;if(valleyLinks[spot.id]){valleyWalkTo(valleyLinks[spot.id]);return}if(atCounter(spot.id))arriveCitySpot(spot);else setDestination(city,city.p,spot,spot)}
 function cityTick(dt){
- const room=roomsCity[city.area],p=city.p;let {dx,dy}=impulse();if(dx||dy){city.goal=null;city.hint="";city.crossing="";city.beyond=null}
- const g=city.goal;if(g){
-  if((g.node&&dist(p,g)<Math.min(49,g.node.reach??49)&&clearLine(p,g))||dist(p,g)<Math.max(3,dt*213)){
-   if(!g.node&&clearLine(p,g)){p.x=g.x;p.y=g.y}
-   if(!nextWaypoint(city)){city.goal=null;if(g.node){arriveCitySpot(g.node);return}}
-  }else{dx=g.x-p.x;dy=(g.y-p.y)*213/175}
- }
+ const p=city.p,{dx,dy}=impulse();
  p.moving=false;const len=Math.hypot(dx,dy);
  if(len){const old={x:p.x,y:p.y};move(p,dx/len*213*dt,dy/len*175*dt);p.moving=dist(old,p)>.04;if(p.moving){p.walk+=dt*13;if(Math.abs(dx)>.1)p.face=dx>0?1:-1}}
- if(continueValley(city.area,city))return;autoThreshold();if(mode!=="city"||modal.open)return;advanceResidents(dt);if(nearbyStory())return;if((city.refresh-=dt)<=0)refreshCityHud()
+ if(continueValley(city.area,city))return;autoThreshold();if(mode!=="city"||modal.open)return;advanceResidents(dt);if((city.refresh-=dt)<=0)refreshCityHud()
 }
 function refreshCityHud(force=false){
  if(!city||mode!=="city")return;city.refresh=.20;
@@ -120,7 +115,7 @@ function refreshCityHud(force=false){
  $("#cityQuestState").textContent=q?(storyLines[q.line].split(" · ")[0]+" · "+(ready(id)?"待交付":stage(id)==="active"?"进行中":"待接取")):"委托追踪";
  $("#cityTask").textContent=q?q.title:"云川案卷已结";
  $("#cityHint").textContent=q?questHint(id):"可自由探索、交易与出城";
- observeCityProgress(id,$("#cityHint").textContent);updateSecondaryQuest(id);$("#cityNear").textContent=near?.kind==="den"?(saved.estate.owned?"按 F 进入洞府":"按 F 查验洞籍"):near?"F · "+near.title:"WASD 移动 · 点选人物或门牌";$("#cityUse").disabled=!near;
+ observeCityProgress(id,$("#cityHint").textContent);updateSecondaryQuest(id);$("#cityNear").textContent=near?.kind==="den"?(saved.estate.owned?"按 F 进入洞府":"按 F 查验洞籍"):near?"F · "+near.title:"WASD 移动 · 左键挥刀 · F 交互";$("#cityUse").disabled=!near;
  if(force)$("#footercenter").textContent=licensed()?"云川城 · 城市通行证已连接":"寒溪河谷 · "+realm().name+" · 历练 "+discipleLevel()+" 级"
 }
 function drawCitizen(s){
@@ -130,7 +125,7 @@ function drawCitizen(s){
  ctx.drawImage(cell.image,...cell.src,-w*scale/2,-cell.foot*scale,w*scale,cell.src[3]*scale);ctx.restore()
 }
 function drawCity(){
- const room=roomsCity[city.area],p=city.p,near=nearestCitizen(),q=activeQuest(),target=q?targetFor(q):"";
+ const room=roomsCity[city.area],p=city.p,near=nearestCitizen(),q=activeQuest(),target=cityGuideMark()||(q?targetFor(q):"");
  const actors=[...room.spots.filter(s=>s.kind==="npc"||s.local),{...p,hero:true}].sort((a,b)=>a.y-b.y);
  if(!spatial3D)for(const actor of actors){ctx.save();
   if(actor.hero){if(!conversation)ring(p,"#a5e8d2",13);drawHero(p,64)}else drawCitizen(actor);ctx.restore()}
@@ -144,11 +139,6 @@ function drawCity(){
   }
  }
  if(city.goal){const dest=city.goal.endNode||city.goal.path?.at(-1)||city.goal;ellipse(dest.x,dest.y,15,6,"#ffe1a0")}
-}
-function cityPointer(e){
- const p=worldPos(e),spots=roomsCity[city.area].spots;
- const candidates=spots.map(s=>({s,d:Math.min(Math.hypot(p.x-s.x,p.y-s.y+12),Math.hypot(p.x-s.x,p.y-s.y+(s.kind==="npc"?52:24)))})).filter(o=>o.d<39).sort((a,b)=>a.d-b.d);
- city.hint="";if(candidates.length)walkCity(candidates[0].s);else if(inside(p.x,p.y))setDestination(city,city.p,p)
 }
 const postStops={
  cityPass:{origin:"东岭关",mid:"松风岭",end:"南渠车驿",view:"hill",line:"车把式把山门灯悬到车前。驿道先盘上松风岭，再沿南渠下行，远处的城楼便是云川。"},
@@ -180,7 +170,7 @@ function boardPost(id){
  requestAnimationFrame(travel)
 }
 function interactCity(s){
- if(!s||!atCounter(s.id))return;if(valleyLinks[s.id]){valleyWalkTo(valleyLinks[s.id]);return}city.goal=null;city.contact=s.id;
+ if(!s||!atCounter(s.id))return;if(valleyLinks[s.id]){notify("沿"+s.title+"继续步行");return}city.goal=null;city.contact=s.id;
  if(s.id==="riverBazaar"){openPanel("forkSign","青石坊 / 石刻路引","<h2>山道集市</h2><p>竹棚下摊着溪鱼和干草药。路碑上，朝北的一笔刻着听潮院，向东的一笔指着关楼；顺坡往下是回雾溪村的路。</p>"+btn("guide:hillmaster","循石阶去听潮院")+btn("guide:cityPass","沿驿道去东岭关")+btn("close","继续赶路"));return}
  if(s.id==="villagePool"){openFishing(s.id);return}
  if(s.id==="cottageChest"){openCottageChest();return}
@@ -252,7 +242,7 @@ function cityChart(){
   return '<button class="chart-pin" data-act="guide:'+id+'" style="left:'+x+'%;top:'+y+'%">'+spot.title+'</button>'
  }).join("");
  const [x,y]=position(city.p);
- return '<div class="canal-chart"><canvas id="canalPlan" width="840" height="440" aria-hidden="true"></canvas>'+pins+'<i class="you-dot" role="img" aria-label="当前位置" style="left:'+x+'%;top:'+y+'%"></i></div><p class="chart-key"><i></i>你在这里　·　点击地标可步行前往</p>'
+ return '<div class="canal-chart"><canvas id="canalPlan" width="840" height="440" aria-hidden="true"></canvas>'+pins+'<i class="you-dot" role="img" aria-label="当前位置" style="left:'+x+'%;top:'+y+'%"></i></div><p class="chart-key"><i></i>你在这里　·　点击地标标记方向，WASD 前往</p>'
 }
 function paintCityChart(room){
  const canvas=document.getElementById("canalPlan");if(!canvas)return;
