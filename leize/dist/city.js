@@ -182,6 +182,7 @@ function boardPost(id){
 function interactCity(s){
  if(!s||!atCounter(s.id))return;if(valleyLinks[s.id]){valleyWalkTo(valleyLinks[s.id]);return}city.goal=null;city.contact=s.id;
  if(s.id==="riverBazaar"){openPanel("forkSign","青石坊 / 石刻路引","<h2>山道集市</h2><p>竹棚下摊着溪鱼和干草药。路碑上，朝北的一笔刻着听潮院，向东的一笔指着关楼；顺坡往下是回雾溪村的路。</p>"+btn("guide:hillmaster","循石阶去听潮院")+btn("guide:cityPass","沿驿道去东岭关")+btn("close","继续赶路"));return}
+ if(s.id==="villagePool"){openFishing(s.id);return}
  if(s.id==="cottageChest"){openCottageChest();return}
  if(s.id==="rootStone"){riverFixture();return}if(s.id==="cityPass"&&!licensed()){notify("完成山门课业，筑基后可过东岭关");return}
  if(postStops[s.id]){postPanel(s);return}

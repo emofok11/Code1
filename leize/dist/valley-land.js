@@ -310,6 +310,14 @@ function buildRiverBasin(m,insideCottage=false){
   }
  }
 
+ // A forked bamboo rest and a woven creel mark the dry bank at each fishing spot.
+ for(const bank of Object.values(fishingWaters)){
+  const [ox,oy]=valleyOrigins[bank.area],x=bank.x+ox-5,y=bank.y+oy-4;
+  beam([x,y,0],[x+2,y,17],1.5,"#8b774f");
+  beam([x+2,y,14],[x+6,y,19],1,"#b9a772");
+  mat(43,()=>m.ball(x-9,y+1,4,6,4,5,"#987449",12));
+  mat(43,()=>m.ball(x-9,y+1,8,3.8,2.6,.8,"#493d2b",12));
+ }
  if(winchNeeded()){
  const wx=722+ox,wy=417+oy;solid(43,wx,wy-5,0,33,12,3,"#877454");
  for(const s of [-1,1])solid(43,wx+s*11,wy,3,2.6,4,16,"#74593e");

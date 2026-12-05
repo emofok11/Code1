@@ -37,7 +37,14 @@ Object.assign(items,{
  reedBook:{name:"芦刀抄本",tier:1,art:"scroll",value:16,heat:0,use:"渡口脚夫的练刀手记。撤离后在修行录研读，近斩增伤四点。"},
  rootPearl:{name:"无相髓珠",tier:4,art:"core",value:280,heat:30,use:"金丹后携回青岚问脉石，选择新灵根并消耗一枚。"}
 });
-const footprints={nerve:[2,1],hide:[1,2],bone:[3,1],core:[2,2],plate:[3,1],lens:[2,1],jade:[1,2],coil:[2,1],silk:[1,2],lotus:[1,2],key:[1,2],surveyPack:[2,1],vaultPack:[2,2]};
+Object.assign(items,{
+ willowDace:{name:"柳叶青",tier:0,art:"leaf",value:6,heat:0,use:"喜在渡口柳荫下群游，可带回交易。"},
+ emberPerch:{name:"赤鳍石鲈",tier:1,art:"leaf",value:10,heat:0,use:"石桥回水湾的急流鱼，鱼鳍呈朱红色。"},
+ mirrorCarp:{name:"金镜鲤",tier:1,art:"leaf",value:15,heat:0,use:"铜镜般的大鳞是河谷鱼市喜爱的吉兆。"},
+ frostTrout:{name:"霜纹溪鳟",tier:2,art:"leaf",value:22,heat:0,use:"背鳍隐有寒星般的斑纹，常逆着桥下的水流游动。"},
+ moonVeil:{name:"月纱灵鱼",tier:3,art:"leaf",value:34,heat:0,use:"长尾在回水里舒展，可收藏或换取灵铢。"}
+});
+const footprints={mirrorCarp:[2,1],frostTrout:[2,1],moonVeil:[2,1],nerve:[2,1],hide:[1,2],bone:[3,1],core:[2,2],plate:[3,1],lens:[2,1],jade:[1,2],coil:[2,1],silk:[1,2],lotus:[1,2],key:[1,2],surveyPack:[2,1],vaultPack:[2,2]};
 for(const [id,item] of Object.entries(items)){[item.w,item.h]=footprints[id]||[1,1];item.bulk=item.w*item.h}
 const indivisible=new Set(["rootPearl","reedBook","core","lens","jade","charm","surveyPack","vaultPack","key","nerve","pearl","thunderCodex","mirrorCodex"]);
 const pileLimits={ore:8,herb:12,moss:10,bolt:16,tonic:3,vial:4,lotus:3,folio:6,note:4,bone:2,plate:3,hide:4,chip:5};

@@ -140,3 +140,11 @@ body[data-mode=raid] .journey-menu{display:none}
 @keyframes quest-refresh{0%{box-shadow:0 0 0 3px #f7cf8baf}100%{box-shadow:0 0 0 9px transparent}}
 @media(prefers-reduced-motion:reduce){.quest-changed{animation:none}}
 @media(max-width:620px){.journey-menu{font-size:11px;padding:3px}.journey-cover{background-position:58% center}.journey-cover h1{letter-spacing:.06em}}
+
+#modal[data-panel="fishing"]{margin:auto auto max(4vh,18px);width:min(520px,94vw);max-height:68dvh;color:#f1ead6;background:linear-gradient(120deg,#142d2df7,#102125f5);border:1px solid #887854;border-top:2px solid #d8b46d;box-shadow:0 12px 42px #06171391}
+#modal[data-panel="fishing"]::backdrop{background:linear-gradient(transparent 66%,#0b1d243b);backdrop-filter:none}
+#modal[data-panel="fishing"] .modalhead{display:none}
+.fish-panel .fish-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.fish-panel h2{font-size:1.35rem;margin:0}.fish-panel .fish-heading span,.fish-entries small{color:#c2cfbb;font-size:.78rem}
+.fish-panel p{min-height:1.4em;margin:12px 0}.fish-panel[data-phase="bite"] p{color:#ffe099;font-weight:700}
+.fish-targets{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}.fish-targets button{display:grid;justify-items:center;align-content:start;min-width:60px;padding:3px 6px}.fish-targets canvas{width:48px;height:34px;object-fit:contain}.fish-targets button[aria-pressed="true"]{border-color:#e8c476;background:#354837;color:#ffe1a2}.fish-targets small{font-size:10px}.fish-targets button:disabled{opacity:.58}
+.fish-journal{margin-top:10px;font-size:.85rem}.fish-journal summary{cursor:pointer;color:#deca9f}.fish-entries>div{display:flex;align-items:center;gap:8px;border-bottom:1px solid #66745d45}.fish-entries canvas{width:45px;height:38px;object-fit:contain}.fish-entries small{display:block}.fish-entries em{margin-left:auto;font-size:.74rem}

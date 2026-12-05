@@ -42,7 +42,7 @@ Object.assign(roomsCity,{
   spots:[Object.assign(citySpot("cottageChest","旧木箱 · 存取物资",chest.x,chest.y+chest.d/2+5),{reach:23,furniture:chest}),
    Object.assign(citySpot("cottageOut","出门 · 雾溪村",homeX,homeY+homeDepth/2-5,"door","village"),{reach:14})]},
  village:{name:"雾溪村",sub:"寒溪河谷 · 断粮的渔埠",spawn:[757,582],edge:[...riverEdge.slice(0,9),[1311,595],[1185,617],[1072,622],[1009,655],[1001,702],[1059,746],...riverEdge.slice(10)],blocks:[...riverHouses.village.map(r=>riverRect(...r)),fishInlet],
- spots:[citySpot("cottageDoor","渔家老屋",homeX,homeY+homeDepth/2+9,"door","cottage"),resident("netkeeper",700,504),resident("boatman",974,601),citySpot("reedRoad","芦花渡 · 去浅滩",1192,564,"field","reedbank"),citySpot("hillRoad","青石坡 · 上山",475,480,"door","hill")]},
+ spots:[Object.assign(citySpot("villagePool","芦花渡静水 · 钓点",1109,579),{reach:44}),citySpot("cottageDoor","渔家老屋",homeX,homeY+homeDepth/2+9,"door","cottage"),resident("netkeeper",700,504),resident("boatman",974,601),citySpot("reedRoad","芦花渡 · 去浅滩",1192,564,"field","reedbank"),citySpot("hillRoad","青石坡 · 上山",475,480,"door","hill")]},
  hill:{name:"青岚山门",sub:"寒溪河谷 · 听潮院",spawn:[817,479],edge:riverEdge,blocks:[...riverHouses.hill.map(r=>riverRect(...r)),riverRect(992,403,53,38)],
  spots:[resident("hillmaster",812,440),citySpot("rootStone","问脉石",998,511),citySpot("hillReturn","石桥 · 雾溪村",657,713,"door","village"),citySpot("cityPass","东岭关车驿 · 往云川",1193,445,"door","street")]}
 });
@@ -56,7 +56,7 @@ Object.assign(storyLines,{origins:"主线 · 河床的第七响",riverwork:"支�
 Object.assign(contracts,{
  net:{line:"origins",title:"明日还有一张网",giver:"netkeeper",intro:"岑婆把空锅倒扣在灶上，网摊开，边缘只剩两个绳眼。「你爹说沉网比空锅沉。西滩的旧筐里还有两块桐浮，替我把它们带回来。」从芦花渡出村，把桐浮带回村，交给岑婆。",goals:[goods("floatwood",2,"reedRoad")],reward:{coins:8},xp:20,outro:"岑婆把青鳞匣系在你腰间。「你爹跑水时用过它。有样东西无论如何要带回来，就先放进去。」藏契匣已解锁，在行囊中佩戴。"},
  fang:{line:"origins",after:"net",title:"咬穿浮子的东西",giver:"boatman",intro:"陆栖把一截带血的缆绳递给你。「以前它们只吃鱼。昨夜拴船的铜环一直鸣，它们就一直咬。」可以沿鱼篓驱兽，也可以去晒席旁的绞盘查出怪声。回来告诉他，该换的是网还是缆。",goals:[fact("riverhunt","击退溪兽，或在上游绞盘解除铜缆，再撤回","reedRoad")],reward:{meds:2},xp:25,outro:"你见到它背上的铜丝了。拿着渡口的见证去青石坡，迟砚认得这种旧线。"},
- broth:{line:"riverwork",after:"net",level:2,title:"最后一锅热汤",giver:"netkeeper",intro:"滩尾的人没等到赈济。捎一尾盐鳞鱼和一团青苔，热汤给人，青苔敷桨手的伤。",goals:[goods("saltfish",1,"reedRoad"),goods("moss",1,"reedRoad")],reward:{meds:3,coins:12},xp:20,outro:"这锅汤不记账。下回江上见了点灯的人，替我应一声。"},
+ broth:{line:"riverwork",after:"net",level:2,title:"最后一锅热汤",giver:"netkeeper",intro:"滩尾的人没等到赈济。「陆栖那儿有竿，借来去芦花渡静水钓尾盐鳞鱼。旧舟鱼篓旁还有止血青苔。鱼下锅，青苔敷桨手的伤。」",goals:[goods("saltfish",1,"villagePool"),goods("moss",1,"reedRoad")],reward:{meds:3,coins:12},xp:20,outro:"这锅汤不记账。下回江上见了点灯的人，替我应一声。"},
  rootcall:{line:"origins",after:"fang",level:2,title:"借一盏山门灯",giver:"hillmaster",intro:"迟砚没有问你杀了几只兽。他递来一盏灯，火芯随着你的呼吸发颤。「上山那口气还欠着呢。把手放在院东的石心上，听见哪一下，就在哪一下呼气。」",goals:[fact("tested","在听潮院测定灵根","rootStone")],reward:{herb:2},xp:30,outro:"记下这一息。青岚门的听潮诀只教你收势回气，救急时比一道雷更有用。"},
  bridgeOath:{line:"pilgrim",after:"rootcall",requires:["broth"],level:4,title:"无人敲响的渡铃",giver:"hillmaster",intro:"摆渡人说，旧祠的铃在无风时响。去上游看看声音从哪里来，再带两束草药回山。村口欠下的那锅汤，也该先还清。",goals:[fact("bellprint","寻得旧祠的回声并活着带回","reedRoad"),goods("herb",2,"reedRoad")],reward:{coins:28,ore:1},xp:35,outro:"你记的是伤员上岸那一拍。今日筑基，凭此灯过东岭关。带原始记录去找云川的调查官。"}
 });
@@ -68,7 +68,7 @@ function riverRoom(){
  };
  return {nodes:[basket("supply","搁浅的补网筐",517,638,["floatwood","floatwood"]),basket("plant","旧舟鱼篓",856,660,["saltfish","moss"]),basket("plant","药婆的晒席",690,391,["herb","herb"])],
  mobs:[[832,610],[1002,416]].map(([x,y])=>({...mob("hound",x,y),hp:32,max:32})),
- sites:[landmark("ropeDrum","旧涵绞盘 · 听辨铜缆",722,417),landmark("signalReed","搁浅小舟 · 寻桨",927,636),landmark("cityRoad","摆渡灯 · 返回雾溪村",374,687),landmark("riverBell","断碑古祠",1188,401)]}
+ sites:[landmark("millPool","石桥回水湾 · 钓点",739,454),landmark("ropeDrum","旧涵绞盘 · 听辨铜缆",722,417),landmark("signalReed","搁浅小舟 · 寻桨",927,636),landmark("cityRoad","摆渡灯 · 返回雾溪村",374,687),landmark("riverBell","断碑古祠",1188,401)]}
 }
 function riverCorpse(m){
  const loot=["saltfish"];if(Math.random()<.12)loot.push("reedBook");
@@ -137,7 +137,7 @@ function reedObjective(r){
     const count=Math.min(g.count,questItems(g.item)+(r.bag[g.item]||0));
     if(count<g.count){
      const held=r.bag[g.item]||0;
-     lines.push(names[g.item]+" "+count+"/"+g.count+(held?"（已装包 "+held+"）":""));
+     lines.push((g.item==="saltfish"?"石桥回水湾可钓 · ":"")+names[g.item]+" "+count+"/"+g.count+(held?"（已装包 "+held+"）":""));
     }
    }else if(!met(id,g)){
     if(g.id==="riverhunt"&&!r.silenced&&!r.kills)lines.push(r.tracks?"沿兽迹追查鱼篓边的溪兽":"松开上游绞盘，或去南岸驱兽");
@@ -150,6 +150,7 @@ function reedObjective(r){
  return r.bellprint?"已拓下渡铃纹 · 从西南摆渡灯撤回":saved.origin.phase&&!saved.origin.bell?"沿北岸前往断碑古祠听铃":"探索寒溪浅滩 · 西南摆渡灯可撤回";
 }
 function valleySite(site){
+ if(site.type==="millPool"){openFishing("millPool");return true}
  if(!["ropeDrum","signalReed","riverBell"].includes(site.type))return false;
  if(!fieldSites().includes(site))return true;
  endSearch();run.goal=null;

@@ -2,6 +2,9 @@
 // Layers are [source, start Hz, end Hz, duration, gain, onset]. Noise frequencies
 // follow the resonant filter. Pitched layers follow the oscillator itself.
 const soundCues={
+ fishCast:[["noise",1300,530,.18,.15],["sine",630,310,.11,.09,.14]],
+ fishDip:[["sine",560,305,.10,.14],["noise",1180,860,.09,.09]],
+ fishReel:[["noise",1700,560,.18,.18],["triangle",280,470,.2,.08]],
  cable:[["triangle",325,270,.34,.13],["sine",645,536,.25,.08,.03]],
  cableRelease:[["noise",1350,230,.33,.29],["triangle",410,88,.47,.17],["noise",840,125,.21,.14,.27]],
  shrineBell:[["sine",523,519,.84,.15],["sine",1311,1300,.62,.05],["sine",784,780,.53,.075,.16]],

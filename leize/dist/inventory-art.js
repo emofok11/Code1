@@ -1,5 +1,20 @@
 "use strict";
 
+const fishIcons=picture("river-fish.webp");
+const fishIconOrder=["saltfish","willowDace","emberPerch","mirrorCarp","frostTrout","moonVeil"];
+const fishIconCache=new Map();
+fishIcons.addEventListener("load",()=>mountInventoryArt());
+function fishIcon(id){
+ const i=fishIconOrder.indexOf(id);
+ if(i<0||!fishIcons.naturalWidth)return null;
+ if(!fishIconCache.has(id)){
+  const out=document.createElement("canvas");out.width=96;out.height=76;
+  const w=fishIcons.naturalWidth/3,h=fishIcons.naturalHeight/2;
+  out.getContext("2d").drawImage(fishIcons,i%3*w,Math.floor(i/3)*h+h*.084,w,h*.79,0,0,96,76);
+  fishIconCache.set(id,out);
+ }
+ return fishIconCache.get(id);
+}
 // Native aspect ratios keep a steel plate long and a bottle upright inside the grid.
 const inventorySprite = (() => {
  const cache = new Map();
@@ -204,7 +219,7 @@ const inventorySprite = (() => {
   g.globalCompositeOperation="source-over";g.drawImage(body,0,0);
   return out;
  }
- return function get(id){if(!cache.has(id))cache.set(id,make(id));return cache.get(id)};
+ return function get(id){const fish=fishIcon(id);if(fish)return fish;if(!cache.has(id))cache.set(id,make(id));return cache.get(id)};
 })();
 
 function mountInventoryArt(root=document){

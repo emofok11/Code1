@@ -41,6 +41,7 @@ function questHint(id){
  if(ready(id))return "回到"+who+"身边交付";
  const g=nextGoal(id);
  if(g.item){
+  if(g.where==="villagePool")return saved.angling.rod&&saved.angling.bait?"到芦花渡静水钓一尾盐鳞鱼":"找陆栖领竿、补足米糠饵";
   const where=locationIndex[g.where]?.spot.title||raidHints[g.where];
   return (where?where+" · ":"")+"收集"+names[g.item]+" "+Math.min(g.count,questItems(g.item))+"/"+g.count;
  }
@@ -119,6 +120,7 @@ function speakerActions(state){
  const {who,kind,questId}=state;
  if(kind==="greeting"){
   let choices=questTopics(who);
+  if(who==="boatman")choices+=speechChoice("fish:kit",saved.angling.rod?"补满米糠饵":"领取竹竿和米糠饵");
   if(residentDuties[who])choices+=speechChoice("dailyTalk","随口聊聊");
   if(who==="merchant")choices+=speechChoice("service:trade","买卖货物");
   if(who==="doctor")choices+=speechChoice("service:medicine","配领补给");

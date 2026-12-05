@@ -27,7 +27,7 @@ function renderStage(){
  if(run){
   for(const [i,m] of run.mobs.entries())if(m.hp>0)actors.push(actorAt(m.innerDemon?"hero":m.kind,"mob"+i,m,actorSize(m)));
   for(const n of run.nodes)if(!n.concealed)props.push({id:n.kind,x:n.x,y:n.y,kind:n.kind,opened:n.opened||n.taken});
-  for(const s of run.rooms[id].sites)if(!(id==="reedbank"&&["cityRoad","riverBell","ropeDrum","signalReed"].includes(s.type))&&!["windVane","saltValve"].includes(s.type))props.push({id:s.type,x:s.x,y:s.y,kind:s.type,opened:false});
+  for(const s of run.rooms[id].sites)if(!(id==="reedbank"&&["cityRoad","riverBell","ropeDrum","signalReed","millPool"].includes(s.type))&&!["windVane","saltValve"].includes(s.type))props.push({id:s.type,x:s.x,y:s.y,kind:s.type,opened:false});
   if(run.duel.lure)actors.push(actorAt("hero","lure",run.duel.lure,64))
  }
  const layout=mode==="city"?roomsCity[id]:id==="den"?denLayout:roomLayout[id];

@@ -41,6 +41,7 @@ function save(){
  $("#saveState").textContent=saveOK?"已自动存档":"自动存档失败 · 仅在内存中";updateCharacterHud()
 }
 saved.kit=restoreKit(startData?.kit);
+saved.angling=readAngling(startData?.angling);
 const hpMax=100,qiMax=()=>saved.origin.phase===0?0:(licensed()?100+25*saved.rank-10*saved.injury:38)+(saved.origin.root==="water"?12:0),capacity=()=>currentPack().cells;
 const interrupted=saved.pending;
 if(interrupted){if(licensed()){saved.injury=Math.min(3,saved.injury+1);saved.wear=Math.min(3,saved.wear+1)}saved.pending=false}
@@ -61,12 +62,14 @@ function beep(f=420,d=.09,type="sine",v=.05){worldAudio.effect(f,d,type,v)}
 function resetInput(){march=null;guardUp();keys.clear();pointerHeld=false;joy={x:0,y:0};$("#stick i").style.transform=""}
 function closePanel(){
  if(panelName==="title")return;
+ if(panelName==="fishing"){fishing=null;if(run)updateHud()}
  if(panelName==="loadMenu"&&!key){journeyTitle();return}
  if(panelName==="prologue"&&saved.prologuePending){saved.prologuePending=false;save()}
  endConversation();dismissInventoryControls();if(modal.open)modal.close();panelName="";resetInput();last=performance.now();displayQuestUpdate()
 }
 function openPanel(id,code,html){
  if(run?.defeatAt!=null)return;
+ if(panelName==="fishing"&&id!=="fishing")fishing=null;
  const prevAction=modal.open&&folioId[id]&&id===panelName?document.activeElement?.dataset.act:"";
  if(modal.open&&id!==panelName)dismissInventoryControls();
  if(run?.search)endSearch();resetInput();if(id!=="dialogue")endConversation();panelName=id;modal.dataset.panel=id;updateFolioHeader(id);modal.setAttribute("aria-label",code);$("#modalcode").textContent=code;panel.innerHTML=html;Art.mount(panel);if(!modal.open)modal.showModal();
@@ -128,7 +131,7 @@ function hit(m,amount,player=true){
  if(m.hp<=0||m.innerDemon&&!player)return;if(player&&isGreatBeast(m))m.alertUntil=run.clock+7;m.hp=Math.max(0,m.hp-amount);m.flash=.22;impactFeedback(m);if(player)pop(m,"−"+amount,"#fff3c3");
  if(!m.hp){if(player&&!m.innerDemon&&m.kind!=="echofox"){run.kills++;roadKills(run,m)}if(m.innerDemon)return;if(run.room==="reedbank"){run.nodes.push(riverCorpse(m));return}if(wildLoot(m))return;if(m.kind==="bull"){run.bossDown=true;saved.bosses++;save();const corpse=createContainer("bull",m.x,m.y,run.expedition||Math.random()<.55?["bone","core"]:["bone"]);run.nodes.push(corpse);notify("夔牛已倒下 · 靠近遗骸搜取灵材");rareBossDrop(run,corpse)}else run.nodes.push(createContainer(m.kind==="rival"?"rival":"beast",m.x,m.y))}
 }
-function hurt(n,source=null){const r=run;if(!r.p.hp||r.inv>0||r.guard>0)return;n=blockDamage(n,source);if(!n)return;n=Math.max(1,n-(r.charm?3:0)-kitArmor[saved.kit.armor].def);r.p.hp=clamp(r.p.hp-n,0,100);r.flash=.35;r.duel.swing=null;endSearch();pose(r.p,"hurt",r.p.hp ? .24 : .84);pop(r.p,"−"+n,"#ffac97");impactFeedback(r.p,true);
+function hurt(n,source=null){const r=run;if(!r.p.hp||r.inv>0||r.guard>0)return;n=blockDamage(n,source);if(!n)return;if(panelName==="fishing"){closePanel();notify("溪兽惊动了鱼群，你收起竹竿。")}n=Math.max(1,n-(r.charm?3:0)-kitArmor[saved.kit.armor].def);r.p.hp=clamp(r.p.hp-n,0,100);r.flash=.35;r.duel.swing=null;endSearch();pose(r.p,"hurt",r.p.hp ? .24 : .84);pop(r.p,"−"+n,"#ffac97");impactFeedback(r.p,true);
  if(!r.p.hp){r.defeatAt=r.clock+.82;r.goal=null;r.slide=null;r.channel=null;r.p.moving=false;resetInput();updateHud()}}
 function fire(target=null){if(!licensed())return;
  const r=run;if(!r?.p.hp||r.fire>0||r.duel.block||r.duel.lock>0)return;
@@ -309,11 +312,12 @@ function drawPaintedScene(){
 function draw(){
  camera();spatial3D=renderStage();ctx.clearRect(0,0,width,height);
  if(spatial3D)stageHud();else drawPaintedScene();
+ if(panelName==="fishing")paintFishingLine();
  if(run&&run.flash>0){ctx.fillStyle="rgba(152,25,17,"+run.flash*.37+")";ctx.fillRect(0,0,width,height)}
  if(mode!=="city"&&(time-lastMapTime>.12||mode!==lastMapMode)){mapPaint();lastMapTime=time;lastMapMode=mode}
 }
 let lastHudTime=0,lastMapTime=-1,lastMapMode="";
-function loop(now){const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed);last=now;if(!document.hidden){time+=dt;if(mode==="city"&&city.area==="station"&&modal.open&&panelName==="fixture")refreshRailBoard();if(!modal.open){advanceMarch();if(run)update(dt,elapsed);else if(mode==="den")denTick(dt);else if(mode==="city")cityTick(dt)}draw()}requestAnimationFrame(loop)}
+function loop(now){const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed);last=now;if(!document.hidden){time+=dt;if(panelName==="fishing"){if(run)update(dt,elapsed);tickFishing()}if(mode==="city"&&city.area==="station"&&modal.open&&panelName==="fixture")refreshRailBoard();if(!modal.open){advanceMarch();if(run)update(dt,elapsed);else if(mode==="den")denTick(dt);else if(mode==="city")cityTick(dt)}draw()}requestAnimationFrame(loop)}
 const orbitMenu=document.querySelector(".orbit-tools"),wideToolbar=matchMedia("(min-width:1241px)");
 function fitOrbitMenu(){orbitMenu.open=wideToolbar.matches}
 fitOrbitMenu();wideToolbar.addEventListener("change",fitOrbitMenu);
@@ -321,7 +325,7 @@ document.addEventListener("pointerdown",e=>{if(!wideToolbar.matches&&orbitMenu.o
 orbitMenu.addEventListener("keydown",e=>{if(e.key==="Escape"&&orbitMenu.open){e.preventDefault();e.stopPropagation();orbitMenu.open=false;orbitMenu.querySelector("summary").focus()}});
 function action(a){
  if(run?.defeatAt!=null&&a!=="sound")return;
- if(journeyAction(a))return;
+ if(journeyAction(a)||fishingAction(a))return;
  if(panelName==="title"||panelName==="loadMenu"&&!key)return;
  if(folioAction(a)||conversationAction(a)||kitAction(a)||valleyAction(a))return;
  if(a.startsWith("surveyWalk:")&&run&&surveyFields[run.room]&&panelName==="surveyMap"){
@@ -358,7 +362,7 @@ function action(a){
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&!b.disabled)action(b.dataset.act)});
 $("#closeModal").onclick=closePanel;modal.addEventListener("cancel",e=>{e.preventDefault();closePanel()});modal.addEventListener("click",e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closePanel()}});
-window.addEventListener("keydown",e=>{if(run?.defeatAt!=null)return;let k=e.key.toLowerCase();if(folioKey(e,k))return;if(modal.open){if(panelName==="dialogue"&&k==="f"&&!e.repeat){e.preventDefault();conversationAction("speechNext");return}if((k==="b"&&["safeBag","pack"].includes(panelName)||k==="escape"&&["prologue","dialogue"].includes(panelName))&&!e.repeat){e.preventDefault();closePanel()}return}if(k==="b"&&!run&&!e.repeat){openKit();return}if(k==="l"&&!e.repeat){journal(contracts[activeQuest()]?.line);return}if(k==="escape"&&!run&&!e.repeat){e.preventDefault();saveMenu();return}if(mode==="home")return;
+window.addEventListener("keydown",e=>{if(run?.defeatAt!=null)return;let k=e.key.toLowerCase();if(folioKey(e,k))return;if(modal.open){if(panelName==="fishing"&&k==="f"){e.preventDefault();if(!e.repeat)fishingAction(["waiting","running","bite"].includes(fishing?.phase)?"fish:pull":"fish:cast");return}if(panelName==="dialogue"&&k==="f"&&!e.repeat){e.preventDefault();conversationAction("speechNext");return}if((k==="b"&&["safeBag","pack"].includes(panelName)||k==="escape"&&["prologue","dialogue"].includes(panelName))&&!e.repeat){e.preventDefault();closePanel()}return}if(k==="b"&&!run&&!e.repeat){openKit();return}if(k==="l"&&!e.repeat){journal(contracts[activeQuest()]?.line);return}if(k==="escape"&&!run&&!e.repeat){e.preventDefault();saveMenu();return}if(mode==="home")return;
  if(mode==="city"){if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();keys.add(k);if(!e.repeat){if(k==="f")interactCity(nearestCitizen());if(k==="m")cityDirectory()}return}
  if(mode==="den"){if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();keys.add(k);if(k==="f"&&!e.repeat)selectFacility(nearestStation());return}
  if(k==="tab"){e.preventDefault();if(!e.repeat)cycleTarget();return}

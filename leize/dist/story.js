@@ -59,7 +59,8 @@ function rewardText(q){
 }
 function targetFor(id){
  const q=contracts[id];if(!q)return "officer";
- return !stage(id)||ready(id)?q.giver:q.goals.find(g=>!met(id,g))?.where||q.giver
+ const next=q.goals.find(g=>!met(id,g));
+ return !stage(id)||ready(id)?q.giver:next?.where==="villagePool"&&(!saved.angling?.rod||!saved.angling.bait)?"boatman":next?.where||q.giver
 }
 function activeQuest(){
  const selected=saved.story.tracked;if(stage(selected)==="active")return selected;

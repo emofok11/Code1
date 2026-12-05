@@ -41,7 +41,7 @@ function showCast(a){
  screenLabel(a,15,a.name,c,5)
 }
 function stageHud(){
- if(conversation||panelName==="prologue"){labelHits=[];return}
+ if(conversation||panelName==="prologue"||panelName==="fishing"){labelHits=[];return}
  stageLabels.length=0;ctx.save();
  let dest=null;
  if(mode==="city"){const q=activeQuest(),target=q&&targetFor(q);dest=city.goal;

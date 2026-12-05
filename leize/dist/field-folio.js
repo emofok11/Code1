@@ -92,7 +92,7 @@ function characterColumns(cargo,field){
  const stats=[["气血",(field?Math.ceil(run.p.hp):hpMax)+" / "+hpMax],["灵力",qiMax()?(field?Math.floor(run.p.qi):qiMax())+" / "+qiMax():"未引气"],["架势",(field?Math.ceil(run.duel.brace):65)+" / 65"],["三式斩",[17,21,30].map(v=>v+base).join(" · ")],["受击减伤",armor.def+(charm?3:0)],["经脉承载",loadCost()+" / "+realm().load]];
  const details=stats.map(([title,val])=>'<div><dt>'+title+'</dt><dd>'+val+'</dd></div>').join("");
  const worn=field?'<dl class="stat-list">'+[["兵器",licensed()?arms[p.arm].name:"补网短刀"],["护具",armor.name],["主功",o.phase?manuals[p.main].name:"尚未引气"],["背包",currentPack().name]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join("")+'</dl>':loadoutHtml();
- return '<div class="character-spread"><section class="person-stats">'+rulehead("人物属性")+'<div class="person-identity">'+portraitArt("hero")+'<strong>'+identityName()+'</strong><small>'+realm().name+' · 历练 '+discipleLevel()+' 级</small></div><dl class="stat-list">'+details+'</dl><p>'+ (roots[o.root]?.name||"灵根未测")+'　·　历练 '+o.xp%30+' / 30</p></section><section>'+rulehead("穿戴装备")+worn+'</section><section class="folio-cargo">'+rulehead("随身行囊")+cargo+'</section></div>';
+ return '<div class="character-spread"><section class="person-stats">'+rulehead("人物属性")+'<div class="person-identity">'+portraitArt("hero")+'<strong>'+identityName()+'</strong><small>'+realm().name+' · 历练 '+discipleLevel()+' 级</small></div><dl class="stat-list">'+details+'</dl><p>'+ (roots[o.root]?.name||"灵根未测")+'　·　历练 '+o.xp%30+' / 30</p></section><section>'+rulehead("穿戴装备")+worn+fishingJournal()+'</section><section class="folio-cargo">'+rulehead("随身行囊")+cargo+'</section></div>';
 }
 function characterKit(root,msg){
  const store=storeStage(),k=saved.kit;
