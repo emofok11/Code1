@@ -1,0 +1,66 @@
+#dioramaWorld{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+#world.orbiting{cursor:grabbing}
+body .scene{background:#263346}
+#renderStatus{position:absolute;top:var(--compat-top,78px);right:clamp(14px,3vw,58px);z-index:2;margin:0;padding:5px 10px;background:#14242ee8;color:#dce4d3;font-size:12px;border:1px solid #adc6c04f;pointer-events:none}
+body[data-renderer=painted] .orbit-tools{display:none}
+body[data-mode=raid]{--compat-top:auto}body[data-mode=raid] #renderStatus{bottom:139px}
+header{position:relative;z-index:5;gap:clamp(12px,3vw,54px)}
+.orbit-tools{position:relative;display:flex;align-items:center;color:#cee2e1}
+.orbit-tools summary{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;white-space:nowrap;list-style:none}
+.orbit-tools summary::-webkit-details-marker{display:none}
+.orbit-tools summary svg{width:16px;height:16px}
+.orbit-tools summary:hover,.orbit-tools summary:focus-visible{color:#a0f3e0}
+.camera-actions{display:flex;align-items:center;gap:2px}
+.orbit-tools[open]{display:flex;align-items:center}
+.orbit-tools[open] summary{margin-right:7px}
+.orbit-tools[open]::details-content{display:flex;align-items:center}
+.orbit-tools .camera-btn{font:19px/1 monospace;color:#daebe8;width:26px;height:30px;padding:0;border-radius:3px}
+.orbit-tools .camera-btn:hover,.orbit-tools .camera-btn:focus-visible{color:#ffe2a3;background:#39505b}
+header .toptools{gap:7px}
+body[data-mode=city] .city-hud{position:absolute;left:clamp(16px,3vw,58px);top:79px;width:min(310px,67vw);pointer-events:none;color:#fff;text-shadow:0 1px 3px #0c1524,0 1px 6px #09141e,1px 1px 2px #091421}
+body[data-mode=city] .city-hud section{position:static;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;width:auto;max-width:none}
+.city-hud .city-location{display:flex;align-items:baseline;flex-wrap:wrap;gap:9px}
+.city-hud .city-location h1{margin:0;font:700 24px/1.25 var(--serif);letter-spacing:2px}
+.city-hud .city-location span{border-left:1px solid #f1ca8f;padding-left:8px;font:500 12px/1.2 var(--sans,sans-serif);color:#e2ece9}
+.city-hud .city-log{margin-top:19px}
+.city-hud .cityline{gap:6px;color:#ffdb96;font-weight:700;font-size:12px}
+.city-hud .city-log strong{font:700 20px/1.35 var(--serif);letter-spacing:1px;margin:4px 0}
+.city-hud .city-log p{font-size:14px;line-height:1.55;color:#f5f6f1}
+.quest-links{display:flex;align-items:baseline;gap:16px;margin-top:5px}
+.quest-links button{pointer-events:auto;color:#dce8e7;font-size:12px;text-shadow:inherit;padding:2px 0;border:0}
+.quest-links .city-route{color:#b3ffed;font-weight:600;margin:0}
+.quest-links button:hover,.quest-links button:focus-visible{color:#ffdc9a;text-decoration:underline}
+.quest-links kbd{font:10px var(--mono);border:1px solid #cbdcda8c;border-radius:2px;padding:0 3px}
+@media(max-width:1240px){
+ header nav{gap:12px}
+ header{padding-inline:18px}
+ header{gap:14px}
+ .orbit-tools summary{justify-content:center;min-width:32px;height:32px;border:1px solid #88a6a64d;border-radius:3px}
+ .orbit-tools summary span{display:none}
+ .orbit-tools[open] summary{margin:0;color:#a0f3e0}
+ .orbit-tools .camera-actions{position:absolute;top:calc(100% + 6px);right:0;background:#162836;border:1px solid #829c9d88;padding:4px;box-shadow:0 4px 12px #07172459}
+ .orbit-tools .camera-btn{width:34px;height:33px}
+}
+@media(max-width:700px){
+ body[data-mode=city] .city-hud{top:63px;left:12px}
+ .city-hud .city-location h1{font-size:20px}
+ .city-hud .city-log{margin-top:10px}
+ .city-hud .city-log strong{font-size:17px}
+ .city-hud .city-log p{font-size:12px}
+ header .toptools{gap:4px}
+}
+@media(max-width:920px){
+ body:not([data-mode=raid]) header{height:76px;display:grid;grid-template-columns:1fr auto;grid-template-rows:42px 33px;gap:0;padding:0 12px}
+ body:not([data-mode=raid]) header nav{grid-row:2;grid-column:1/-1;width:100%;justify-content:space-between;gap:5px}
+ body:not([data-mode=raid]) header .toptools{grid-row:1;grid-column:2}
+ body[data-mode=city] .city-hud{top:86px}
+ .orbit-tools .camera-actions{top:calc(100% + 38px)}
+ body[data-mode=raid] .orbit-tools .camera-actions{top:calc(100% + 6px)}
+}
+
+.lens-option{display:flex;align-items:center;gap:.5em;width:fit-content;cursor:pointer;color:#c7ddd2;font-size:14px}.lens-option input{accent-color:#92d8c2}
+
+
+.valley-study{display:block;width:100%;max-height:155px;object-fit:cover;margin:0 0 14px;border:1px solid #88765066}
+
+.sound-options{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin:8px 0 12px}
