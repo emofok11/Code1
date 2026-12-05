@@ -303,9 +303,10 @@ function paintValley(g,left,top){
 const loadingLayer=$("#sceneLoading"),loadingText=$("#sceneLoadingText"),retryArtButton=loadingLayer.querySelector("button");
 let sceneArtBusy=true,artWaitSince=performance.now(),artArea="",pendingSceneArt=[];
 const detailRequests=new Map(),artFailures=new WeakMap();
+let stalledPreviewFallback=null;
 function retryFailedArt(img,priority,now){
  if(!img.hasAttribute("src")||pictureReady(img)||navigator.onLine===false)return false;
- if(!img.complete&&now-(artRequestTime.get(img)??now)<60000)return false;
+ if(!img.complete)return false;
  const failure=artFailures.get(img)||{attempts:0,after:now+1000};
  if(now<failure.after){artFailures.set(img,failure);return false}
  failure.attempts++;failure.after=now+Math.min(60000,2000*2**Math.min(5,failure.attempts));
@@ -329,13 +330,19 @@ function sceneArtReady(environment,scene,residents){
  for(const img of environment)if(img instanceof HTMLImageElement)required.add(img);
  if(run)for(const m of run.mobs)if(m.hp>0&&!m.innerDemon)required.add(picture("unit-"+(m.kind==="echofox"?"fox":m.kind)+".png"));
  pendingSceneArt=[];
- if(artArea!==scene){artWaitSince=performance.now();artArea=scene}
+ if(artArea!==scene){artWaitSince=now;artArea=scene}
+ if(stalledPreviewFallback?.complete)stalledPreviewFallback=null;
  for(const img of required){
   if(!(img instanceof HTMLImageElement)||pictureReady(img))continue;
   const small=firstPicture(img);loadPicture(small,"high");retryFailedArt(small,"high",now);
   if(pictureReady(small))continue;
-  // On a failed or stalled preview, race the full original without cancelling it.
-  if(small!==img&&(small.complete||now-(artRequestTime.get(small)??now)>10000)){loadPicture(img,"high");retryFailedArt(img,"high",now)}
+  // Only one silent preview may start a competing download. Never interrupt a transfer.
+  if(small!==img){
+   if(small.complete){loadPicture(img,"high");retryFailedArt(img,"high",now)}
+   else if(!stalledPreviewFallback&&!small.naturalWidth&&!img.hasAttribute("src")&&now-(artRequestTime.get(small)??now)>30000){
+    stalledPreviewFallback=img;loadPicture(img,"low")
+   }
+  }
   pendingSceneArt.push(img)
  }
  if(!pendingSceneArt.length){

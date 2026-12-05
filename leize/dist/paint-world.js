@@ -146,7 +146,7 @@ function createPaintStage(gl,makeProgram){
   }
   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);return {buffer,ranges,faces}
  }
- function paint(s,actors,time,a,haze,eye,ratio,rail,bore,foxBase,origin){
+ function paint(s,actors,time,a,haze,eye,ratio,rail,bore,foxBase,origin,horizon){
   seq++;gl.activeTexture(gl.TEXTURE0);gl.useProgram(pr.p);
   for(let i=0;i<4;i++)gl.disableVertexAttribArray(i);
   gl.uniform4f(pr.orbit,a.c,a.s,a.sp,a.cp);gl.uniform4f(pr.lens,2*a.f/a.w,2*a.f/a.h,a.dist,0);gl.uniform3f(pr.pivot,a.x+origin[0],(a.y+origin[1])/.61,a.z);
@@ -157,11 +157,12 @@ function createPaintStage(gl,makeProgram){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   bind(s.panels.buffer);gl.uniform1f(pr.flightTime,time);gl.uniform3fv(pr.foxBase,foxBase);gl.uniform4f(pr.railPose,rail.offset,rail.doors,bore,0);
   for(const range of s.panels.ranges){
-   if(s.hidden?.has(range.section))continue;
+   if(s.hidden?.has(range.section)||(range.harbor&&horizon>=1))continue;
+   gl.uniform1f(pr.opacity,range.harbor?1-horizon:1);
    const sheet=imageTexture(range.image);if(!sheet)continue;
    gl.uniform1f(pr.part,range.part||0);gl.uniform4f(pr.flight,...(range.flight||[0,0,0,0]));gl.uniform1f(pr.people,range.effect||(range.harbor?2:0));gl.bindTexture(gl.TEXTURE_2D,sheet);gl.drawArrays(gl.TRIANGLES,range.first,range.count)
   }
-  gl.uniform4f(pr.flight,0,0,0,0);gl.uniform1f(pr.part,0);
+  gl.uniform1f(pr.opacity,1);gl.uniform4f(pr.flight,0,0,0,0);gl.uniform1f(pr.part,0);
   gl.uniform3f(pr.pivot,a.x,a.y/.61,a.z);
   const arr=[],draws=[];
   for(const act of actors){const sprite=worldSprite(act,time);if(!sprite)continue;

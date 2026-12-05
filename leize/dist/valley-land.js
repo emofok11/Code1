@@ -74,7 +74,7 @@ const marketFork=citySpot("riverBazaar","青石坊 · 山道集市",958,635);
 roomsCity.hill.spots.push(marketFork);locationIndex.riverBazaar={area:"hill",spot:marketFork};
 // Survey coordinates anchor the eastern post road and western snow pass to their destination maps.
 const postRoads={
- street:{origin:[1900,-488],seam:1640,dir:1,width:64,points:[[593,85],[588,101],[648,112],[726,104],[832,94],[956,114],[1050,132],[1144,150],[1310,153],[1510,172],[1710,177],[1930,167],[2110,163],[2216,162],[2294,156],[2370,171],[2430,195],[2502,197],[2571,204],[2574,246],[2550,265]]},
+ street:{origin:[1900,-488],seam:1640,dir:1,width:64,points:[[593,85],[588,101],[648,112],[726,104],[832,94],[956,114],[1050,132],[1144,150],[1220,119],[1320,88],[1510,78],[1710,95],[1930,144],[2110,163],[2216,162],[2294,156],[2370,171],[2430,195],[2502,197],[2571,204],[2574,246],[2550,265]]},
  northRidge:{origin:[-2060,-225],seam:-410,dir:-1,width:52,points:[[172,76],[115,83],[56,90],[-20,92],[-112,89],[-203,74],[-310,65],[-421,70],[-523,80],[-628,95],[-696,111],[-747,113]]}
 };
 function registerPostRoads(){for(const [id,road] of Object.entries(postRoads)){
@@ -108,7 +108,10 @@ function renderPostRoad(m,id,origin=[0,0]){
   const line=local.filter(([x])=>(start==null||x+origin[0]>=start)&&(end==null||x+origin[0]<=end));
   if(line.length>1)roadRibbon(m,line,width,material,color,z);
  };
- if(external)drawStrip(720,49,"#71805d",-.50,id==="street"?1280:-690,id==="street"?2190:-100);
+ if(external){
+  // A short earth ramp joins the edge of the receiving survey to the riverbank.
+  drawStrip(route.width+22,49,"#71805d",-.55,id==="street"?2100:-750,id==="street"?2300:-585)
+ }
  drawStrip(route.width+12,55,"#9d967c",1.25);drawStrip(route.width,48,"#bba483",1.58);
  for(let i=9;i<local.length-4;i+=9){
   const [x,y]=local[i],wx=x+origin[0];
@@ -123,6 +126,25 @@ function renderPostRoad(m,id,origin=[0,0]){
   }
  }
  m.material=prior
+}
+// Keep the original rivers, paddies, stone banks and treeline in the approach tile.
+function joinPostLandscape(target,id){
+ const basin=new SolidMesh();buildRiverBasin(basin);
+ const [ox,oy]=postRoads[id].origin;
+ const keep=(x,y)=>id==="street"?x>600&&x<2180+22*Math.sin(y*.008):x> -710&&x<520;
+ for(let k=0;k<basin.length;k+=30){
+  const src=basin.data,x=(src[k]+src[k+10]+src[k+20])/3,y=(src[k+1]+src[k+11]+src[k+21])/3;
+  if(!keep(x,y))continue;
+  target.reserve(30);
+  for(let j=k;j<k+30;j+=10){
+   const dest=target.length;target.data.set(src.subarray(j,j+10),dest);
+   target.data[dest]-=ox;target.data[dest+1]-=oy;target.length+=10
+  }
+ }
+ for(const p of basin.panels){
+  if(!p.surface||!keep(p.surface[0][0],p.surface[0][1]))continue;
+  target.panels.push({...p,surface:p.surface.map(([x,y,z,u,v])=>[x-ox,y-oy,z,u,v])})
+ }
 }
 function crossingPostRoad(area,owner){
  const native=postRoads[area],origin=native?.origin||valleyOrigins.hill;
@@ -196,6 +218,7 @@ const millCrossings=[archDeck,...stoneLanes];
 roomLayout.reedbank.blocks=[]; // The original flat survey marked the arch as a solid structure.
 for(const area of Object.keys(valleyOrigins)){
  blockChannel(area,banks,[ferryDeck,...(area==="hill"?[{x:1050,y:132,halfLength:121,halfWidth:22,slope:.19}]:[])]);
+ if(area==="hill")blockChannel(area,millBanks,[]);
  if(area==="reedbank")blockChannel(area,millBanks,millCrossings)
 }
 // Cut away the front and roof of the existing house. Texture coordinates below
