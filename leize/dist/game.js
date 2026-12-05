@@ -252,12 +252,13 @@ function drawRaid(){
  if(r.goal){ellipse(r.goal.x,r.goal.y,7,3,"#ccffda")}
 }
 function paintBackdrop(g,image){
- if(image.naturalWidth){
-  if(image===riverArt){const [x,y,w,h]=run?[.56,.49,.42,.49]:city.area==="hill"?[.04,.15,.41,.53]:[.035,.56,.39,.42];g.drawImage(image,x*image.width,y*image.height,w*image.width,h*image.height,0,0,W,H)}
-  else g.drawImage(image,0,0,W,H)
+ const painted=displayPicture(image);
+ if(painted.naturalWidth){
+  if(image===riverArt){const [x,y,w,h]=run?[.56,.49,.42,.49]:city.area==="hill"?[.04,.15,.41,.53]:[.035,.56,.39,.42];g.drawImage(painted,x*painted.width,y*painted.height,w*painted.width,h*painted.height,0,0,W,H)}
+  else g.drawImage(painted,0,0,W,H)
  }
- if(mode==="den"&&caveBuiltArt.naturalWidth)for(const id of saved.estate.built){
-  const rect=builtArtRects[id];if(rect)g.drawImage(caveBuiltArt,...rect,...rect)
+ if(mode==="den"&&displayPicture(caveBuiltArt).naturalWidth)for(const id of saved.estate.built){
+  const rect=builtArtRects[id];if(rect)g.drawImage(displayPicture(caveBuiltArt),...rect,...rect)
  }
 }
 let paintedLens=null;
@@ -269,8 +270,10 @@ function drawBackdropFocus(image){
   paintedLens={blur:surface(),mask:surface()};
  }
  const cache=paintedLens,area=run?.room||(mode==="city"?city.area:mode==="den"?"den":approach);
- const stamp=basin?(area==="cottage"&&cottageCutaway.naturalWidth?"cottage":"valley"):area+(mode==="den"&&caveBuiltArt.naturalWidth?saved.estate.built.join(","):"");
- if(cache.image!==image||cache.stamp!==stamp){
+ const stamp=basin?(area==="cottage"&&displayPicture(cottageCutaway).naturalWidth?"cottage":"valley"):area+(mode==="den"&&displayPicture(caveBuiltArt).naturalWidth?saved.estate.built.join(","):"");
+ const revision=displayPicture(image).currentSrc+(area==="cottage"?displayPicture(cottageCutaway).currentSrc:area==="den"?displayPicture(caveBuiltArt).currentSrc:"");
+ if(cache.revision!==revision||cache.image!==image||cache.stamp!==stamp){
+  cache.revision=revision;
   const g=cache.blur;g.clearRect(0,0,spanX/2,spanY/2);g.save();g.scale(.5,.5);g.filter="blur(1.25px)";if(basin)paintValley(g,0,0);else paintBackdrop(g,image);g.restore();
   cache.image=image;cache.stamp=stamp;cache.top=null;
  }
@@ -290,53 +293,67 @@ function drawBackdropFocus(image){
  ctx.drawImage(cache.mask.canvas,left,upper,spanX,spanY)
 }
 function paintValley(g,left,top){
- if(valleyPlate.naturalWidth)g.drawImage(valleyPlate,left,top,4000,2200);
- if(mode==="city"&&city.area==="cottage"&&cottageCutaway.naturalWidth){
+ if(displayPicture(valleyPlate).naturalWidth)g.drawImage(displayPicture(valleyPlate),left,top,4000,2200);
+ if(mode==="city"&&city.area==="cottage"&&displayPicture(cottageCutaway).naturalWidth){
   const [x,y,w,h]=cottagePlateRect;
-  g.drawImage(cottageCutaway,left+800+x,top+800+y,w,h)
+  g.drawImage(displayPicture(cottageCutaway),left+800+x,top+800+y,w,h)
  }
 }
 const loadingLayer=$("#sceneLoading"),loadingText=$("#sceneLoadingText"),retryArtButton=loadingLayer.querySelector("button");
 let sceneArtBusy=true,artWaitSince=performance.now(),artArea="",pendingSceneArt=[];
+const detailRequests=new Set();
+function loadSceneDetails(images){
+ for(const img of images){
+  if(detailRequests.size>=3)break;
+  if(!(img instanceof HTMLImageElement)||img.hasAttribute("src"))continue;
+  detailRequests.add(img);
+  const finish=()=>{detailRequests.delete(img);img.removeEventListener("load",finish);img.removeEventListener("error",finish)};
+  img.addEventListener("load",finish);img.addEventListener("error",finish);loadPicture(img,"low")
+ }
+}
 function sceneArtReady(environment,scene,withCitizens){
  const required=new Set([heroIdleArt,actorPoses,...environment]);
- if(withCitizens){required.add(residentArt);required.add(residentLifeArt);if(scene==="station")required.add(stationWaitArt)}
+ if(withCitizens)required.add(residentArt);
  if(run)for(const m of run.mobs)if(m.hp>0&&!m.innerDemon)required.add(picture("unit-"+(m.kind==="echofox"?"fox":m.kind)+".png"));
  pendingSceneArt=[];
- for(const img of required)if(img instanceof HTMLImageElement&&(!img.complete||!img.naturalWidth)){
-  if(img.fetchPriority!=="high")img.fetchPriority="high";
+ if(artArea!==scene){artWaitSince=performance.now();artArea=scene}
+ for(const img of required){
+  if(!(img instanceof HTMLImageElement)||pictureReady(img))continue;
+  const small=firstPicture(img);loadPicture(small,"high");
+  if(pictureReady(small))continue;
+  // On a failed or stalled preview, race the full original without cancelling it.
+  if(small!==img&&(small.complete||performance.now()-artWaitSince>3200))loadPicture(img,"high");
   pendingSceneArt.push(img)
  }
  if(!pendingSceneArt.length){
   if(sceneArtBusy){sceneArtBusy=false;loadingLayer.hidden=true}
-  return true
+  if(withCitizens){required.add(residentLifeArt);if(scene==="station")required.add(stationWaitArt)}
+  loadSceneDetails(required);return true
  }
- if(!sceneArtBusy||artArea!==scene){artWaitSince=performance.now();artArea=scene;resetInput()}
+ if(!sceneArtBusy){resetInput();artWaitSince=performance.now()}
  sceneArtBusy=true;loadingLayer.hidden=false;
- const failed=pendingSceneArt.some(img=>img.complete&&!img.naturalWidth);
- const message=failed?"部分场景美术未能载入":performance.now()-artWaitSince>12000?"场景美术仍在载入":"正在载入场景美术";
+ const missing=pendingSceneArt.some(img=>firstPicture(img).complete&&img.hasAttribute("src")&&img.complete);
+ const message=missing?"部分场景美术未能载入":("正在载入"+(roomsCity[scene]?.name||roomNames[scene]||"场景")+" · 还需 "+pendingSceneArt.length+" 张贴图");
  if(loadingText.textContent!==message)loadingText.textContent=message;
- retryArtButton.hidden=!failed&&performance.now()-artWaitSince<=12000;
+ retryArtButton.hidden=!missing&&performance.now()-artWaitSince<=12000;
  return false
 }
 function retrySceneArt(){
- const stamp=Date.now();artWaitSince=performance.now();
- for(const img of pendingSceneArt){
-  const url=artSource(img.dataset.asset);
-  if(!url||img.complete&&img.naturalWidth)continue;
-  img.src=url.startsWith("data:")?url:url+(url.includes("?")?"&":"?")+"retry="+stamp
+ artWaitSince=performance.now();
+ for(const img of pendingSceneArt)for(const source of new Set([firstPicture(img),img])){
+  if(!pictureReady(source))loadPicture(source,"high",true)
  }
 }
 function drawPaintedScene(){
  const background=run?roomArt[run.room]:mode==="city"?cityArt[city.area]:mode==="den"?caveSiteArt:roomArt[approach];
  const origin=valleyViewOrigin(run?.room||(mode==="city"?city.area:""));
  const image=origin?valleyPlate:background||terrain,area=run?.room||(mode==="city"?city.area:mode==="den"?"den":approach);
- const sheets=[image];if(area==="cottage")sheets.push(cottageCutaway);
+ const sheets=[image];if(area==="station"||area==="street")sheets.push(worldImages.plaza);if(area==="cottage")sheets.push(cottageCutaway);
  if(area==="den"&&saved.estate.built.length)sheets.push(caveBuiltArt);
  if(!sceneArtReady(sheets,area,mode==="city"&&roomsCity[area].spots.some(s=>s.kind==="npc"||s.local)))return;
  ctx.save();ctx.translate(-view.x,-view.y);ctx.scale(view.s,view.s);
  if(image===valleyPlate)paintValley(ctx,-800-origin[0],-800-origin[1]);else paintBackdrop(ctx,image);
- if(depthOfField&&image.naturalWidth)drawBackdropFocus(image);
+ if(depthOfField&&displayPicture(image).naturalWidth)drawBackdropFocus(image);
  if(mode==="city"&&(city.area==="station"||city.area==="street"))paintRailTraffic(ctx,city.area,time);
  if(run)drawRaid();else if(mode==="city")drawCity();else if(mode==="den")drawDen();
  ctx.restore()
@@ -456,4 +473,5 @@ if(!startData){
 window.addEventListener("pagehide",()=>{if(!run)save()});
 setInterval(()=>{if(!document.hidden&&!run&&key)save()},30000);
 if(interrupted)notify(licensed()?"上次行动信号中断 · 可在洞府静养修复":"摆渡人已接你回村，上次携带的货物遗失了");
+loadingLayer.dataset.started="true";$("#reloadGame").hidden=true;
 requestAnimationFrame(loop);

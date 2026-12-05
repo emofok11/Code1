@@ -2,7 +2,7 @@
 const Art=(()=>{
  const cache={},units={};
  for(const k of ["player","bull","hound","rival","fox","grazer","stalker"]){
-  const img=picture("unit-"+k+".png");img.addEventListener("load",()=>{units[k]=img;mount()});if(img.complete&&img.naturalWidth)units[k]=img
+  const img=picture("unit-"+k+".png");units[k]=img;img.addEventListener("load",()=>mount())
  }
  function make(kind){
   const c=document.createElement("canvas"); c.width=48;c.height=48;const g=c.getContext("2d");
@@ -46,7 +46,12 @@ const Art=(()=>{
   }
   return c;
  }
- function get(k){return units[k]||cache[k]||(cache[k]=objectArt(k)||make(k))}
+ function get(k){
+  if(units[k]){
+   const image=displayPicture(units[k]);if(pictureReady(image))return image;
+   loadPicture(firstPicture(units[k]),"auto")
+  }
+  return cache[k]||(cache[k]=objectArt(k)||make(k))}
  function mount(root=document){root.querySelectorAll("canvas[data-art]").forEach(c=>{c.width=c.height=48;const im=get(c.dataset.art),g=c.getContext("2d"),scale=48/Math.max(im.width,im.height);g.drawImage(im,(48-im.width*scale)/2,(48-im.height*scale)/2,im.width*scale,im.height*scale)})}
  return{get,mount}
 })();

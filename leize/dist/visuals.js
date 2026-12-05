@@ -2,24 +2,25 @@
 const heroIdleArt=picture("hero-idle.webp"),actorPoses=picture("poses.webp");
 const humanArtHeight=194;
 function heroPoseCell(action,p,now,alert){
- if(action==="search"&&actorPoses.naturalWidth)return searchPoseCell(p,now);
- if(action==="run"&&heroIdleArt.naturalHeight>=1280){
+ if(action==="search"&&displayPicture(actorPoses).naturalWidth)return searchPoseCell(p,now);
+ if(action==="run"&&displayPicture(heroIdleArt).naturalHeight>=1280){
   const step=Math.floor(p.walk??now*13)%8;
-  return {image:heroIdleArt,src:[step*256,1024,256,256],height:humanArtHeight}
+  return {image:displayPicture(heroIdleArt),src:[step*256,1024,256,256],height:humanArtHeight}
  }
- if((action==="idle"||!actorPoses.naturalWidth)&&heroIdleArt.naturalWidth){
+ if((action==="idle"||!displayPicture(actorPoses).naturalWidth)&&displayPicture(heroIdleArt).naturalWidth){
   const step=Math.floor(now*(alert?8:6.25))%16;
-  return {image:heroIdleArt,src:[step%8*256,((alert?2:0)+Math.floor(step/8))*256,256,256],height:humanArtHeight}
+  return {image:displayPicture(heroIdleArt),src:[step%8*256,((alert?2:0)+Math.floor(step/8))*256,256,256],height:humanArtHeight}
  }
  const i=action==="idle"||action==="run"?4:heroFrame(action,p,now);
- return {image:actorPoses,src:[i%4*256,Math.floor(i/4)*256,256,256],height:humanArtHeight}
+ return {image:displayPicture(actorPoses),src:[i%4*256,Math.floor(i/4)*256,256,256],height:humanArtHeight}
 }
 // A single kneeling drawing preserves the ankle and head scale. The reaching
 // sleeve moves on a slower arc than the shoulder, and the planted shin stays still.
-let kneelSheet;
+let kneelSheet,kneelSource;
 function searchPoseCell(p,now){
  const count=16;
- if(!kneelSheet){
+ if(!kneelSheet||kneelSource!==displayPicture(actorPoses)){
+  kneelSource=displayPicture(actorPoses);
   kneelSheet=document.createElement("canvas");kneelSheet.width=1024;kneelSheet.height=1280;
   const g=kneelSheet.getContext("2d");g.imageSmoothingEnabled=false;
   for(let i=0;i<count+4;i++){
@@ -31,7 +32,7 @@ function searchPoseCell(p,now){
     const shift=Math.round(reach*(3*arm+shoulder));
     const lift=row=>Math.round(settling*10*Math.min(1,Math.max(0,(242-row)/43)));
     const top=y-lift(y),bottom=y+1-lift(y+1);
-    g.drawImage(actorPoses,0,512+y,256,1,shift,top,256,bottom-top)
+    g.drawImage(displayPicture(actorPoses),0,512+y,256,1,shift,top,256,bottom-top)
    }
    g.restore()
   }
@@ -53,7 +54,7 @@ function drawHero(p,size,alpha=1){
  if(!action&&run?.search)action="search";
  if(!action&&run?.channel)action="cast";
  if(!action)action=p.moving?"run":"idle";
- if(!actorPoses.naturalWidth&&!heroIdleArt.naturalWidth){sprite("player",p.x,p.y,size,p.face,0,alpha);return}
+ if(!displayPicture(actorPoses).naturalWidth&&!displayPicture(heroIdleArt).naturalWidth){sprite("player",p.x,p.y,size,p.face,0,alpha);return}
  const cell=heroPoseCell(action,p,time,!!run),scale=size/cell.height;
  ctx.save();ctx.translate(p.x,p.y);ellipse(0,-1,size*.25,size*.055,"#06150fac",true);
  ctx.scale(p.face,1);ctx.globalAlpha=alpha;ctx.imageSmoothingEnabled=true;

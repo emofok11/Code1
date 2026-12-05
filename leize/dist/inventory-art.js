@@ -6,7 +6,8 @@ const fishIconCache=new Map();
 fishIcons.addEventListener("load",()=>mountInventoryArt());
 function fishIcon(id){
  const i=fishIconOrder.indexOf(id);
- if(i<0||!fishIcons.naturalWidth)return null;
+ if(i<0)return null;
+ loadPicture(fishIcons);if(!fishIcons.naturalWidth)return null;
  if(!fishIconCache.has(id)){
   const out=document.createElement("canvas");out.width=96;out.height=76;
   const w=fishIcons.naturalWidth/3,h=fishIcons.naturalHeight/2;

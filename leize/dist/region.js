@@ -5,11 +5,28 @@ function artSource(file){
  if(typeof offlineArt!=="undefined")return offlineArt[file];
  return artRevisions[file]?file+"?rev="+artRevisions[file]:file
 }
+const smallPictures=new WeakMap();
 function picture(file){
- if(pictureCache.has(file))return pictureCache.get(file);
- const image=new Image();image.dataset.asset=file;image.fetchPriority="low";
- pictureCache.set(file,image);image.src=artSource(file);return image
+ if(!pictureCache.has(file)){
+  const image=new Image();image.dataset.asset=file;pictureCache.set(file,image)
+ }
+ return pictureCache.get(file)
 }
+function loadPicture(image,priority="auto",retry=false){
+ if(!(image instanceof HTMLImageElement)||image.hasAttribute("src")&&!retry)return;
+ const url=artSource(image.dataset.asset);if(!url)return;
+ image.fetchPriority=priority;
+ image.src=retry&&!url.startsWith("data:")?url+(url.includes("?")?"&":"?")+"retry="+Date.now():url
+}
+function firstPicture(image){
+ if(typeof offlineArt!=="undefined")return image;
+ if(smallPictures.has(image))return smallPictures.get(image);
+ const name="quick/"+image.dataset.asset.replace(/\.[^.]+$/,".webp");
+ const small=artRevisions[name]?picture(name):image;
+ smallPictures.set(image,small);return small
+}
+function pictureReady(img){return !!img?.naturalWidth&&img.complete}
+function displayPicture(image){return pictureReady(image)?image:smallPictures.get(image)||image}
 const roomArt={garden:picture("herb-garden.webp"),works:picture("machine-hall.webp"),home:picture("sanctum.webp")};
 const roomNames={court:"雷泽前庭",garden:"百草药圃",works:"荒废机造坊"};
 const point=(x,y)=>({x,y});

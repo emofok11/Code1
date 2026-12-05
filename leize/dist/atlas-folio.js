@@ -31,7 +31,7 @@ function atlasDetail(){
  else if(!lock&&mode==="city"&&locationIndex[d[6]]&&!(here&&atlasPick==="capital"))route=btn("guide:"+d[6],rail?"寻路至专列站台":"寻路至"+locationIndex[d[6]].spot.title);
  if(run)route+=btn("map","查看战区路线");
  const sceneArt=atlasPage==="valley"?({village:cityArt.village,hill:cityArt.hill,bazaar:cityArt.hill,pass:cityArt.hill,cottage:cityArt.cottage,reedbank:roomArt.reedbank,shrine:roomArt.reedbank})[atlasPick]:null;
- return (sceneArt?'<img class="valley-study" alt="'+d[2]+'原画" src="'+sceneArt.src+'">':"")+stamp(d[3])+'<h3>'+d[2]+'</h3><div class="map-state">'+(here?'◆ 当前位置　':'')+access+'</div><p>'+d[4]+'</p>'+(rail?'<p>专票 '+saved[rail.ticket]+' 张　·　票价 '+rail.cost+' 灵铢</p>':'')+route;
+ return (sceneArt?'<img class="valley-study" alt="'+d[2]+'原画" src="'+artSource(sceneArt.dataset.asset)+'">':"")+stamp(d[3])+'<h3>'+d[2]+'</h3><div class="map-state">'+(here?'◆ 当前位置　':'')+access+'</div><p>'+d[4]+'</p>'+(rail?'<p>专票 '+saved[rail.ticket]+' 张　·　票价 '+rail.cost+' 灵铢</p>':'')+route;
 }
 function atlasFolio(id="world"){
  const pos=atlasLocation();

@@ -27,7 +27,7 @@ function residentPoseCell(s,frame){
   const step=s.moving?Math.floor(s.walk||0)%8:Math.floor(time*(working?3.3:2.4)+(seed%13))%8;
   return {image:residentLifeArt,src:[(cycle*8+step)*144,row*192,144,192],height:144,foot:187.5}
  }
- return {image:residentArt,src:[frame%3*256,Math.floor(frame/3)*256,256,256],height,foot:250}
+ return {image:displayPicture(residentArt),src:[frame%3*256,Math.floor(frame/3)*256,256,256],height,foot:250}
 }
 function moveResident(s,x,y){
  const dx=x-s.x,dy=(y-s.y)/.61,distance=Math.hypot(dx,dy);
@@ -119,7 +119,7 @@ function refreshCityHud(force=false){
  if(force)$("#footercenter").textContent=licensed()?"云川城 · 城市通行证已连接":"寒溪河谷 · "+realm().name+" · 历练 "+discipleLevel()+" 级"
 }
 function drawCitizen(s){
- if(!residentArt.naturalWidth)return;
+ if(!displayPicture(residentArt).naturalWidth)return;
  const cell=residentPoseCell(s,(people[s.id]||s.local).frame),scale=residentHeight(s)/cell.height,w=cell.src[2];
  ellipse(s.x,s.y,14,4,"#10242788",true);ctx.save();ctx.translate(s.x,s.y);ctx.scale(s.face||1,1);
  ctx.drawImage(cell.image,...cell.src,-w*scale/2,-cell.foot*scale,w*scale,cell.src[3]*scale);ctx.restore()
@@ -151,7 +151,7 @@ function postPanel(spot){
 function boardPost(id){
  if(!postStops[id]||panelName!=="postStop"||!licensed()||!atCounter(id))return;
  const spot=locationIndex[id].spot,route=postStops[id],from=city.area,hint=city.hint;
- openPanel("postRide","东岭驿道 / 行车中",'<div class="post-window"><img alt="" src="'+cityArt[route.view].src+'"></div><h2>'+route.origin+' → '+route.end+'</h2><ol class="post-stops"><li aria-current="step">'+route.origin+'</li><li>'+route.mid+'</li><li>'+route.end+'</li></ol><p role="status">车轮驶上驿道。</p>'+btn("postArrive","略过车程"));
+ openPanel("postRide","东岭驿道 / 行车中",'<div class="post-window"><img alt="" src="'+artSource(cityArt[route.view].dataset.asset)+'"></div><h2>'+route.origin+' → '+route.end+'</h2><ol class="post-stops"><li aria-current="step">'+route.origin+'</li><li>'+route.mid+'</li><li>'+route.end+'</li></ol><p role="status">车轮驶上驿道。</p>'+btn("postArrive","略过车程"));
  const owner=city,started=performance.now(),nodes=Array.from(panel.querySelectorAll(".post-stops li"));
  function arrive(){
   if(city!==owner||panelName!=="postRide")return;
@@ -258,9 +258,10 @@ function paintCityChart(room){
  }
  shape(room.edge,"#52615e","#b4aaa0");for(const p of room.blocks)shape(p,"#344d49","#8b9c81");
  g.strokeStyle="#cead77";g.lineWidth=2;g.setLineDash([4,5]);g.beginPath();g.moveTo(x(800),y(848));g.lineTo(x(835),y(607));g.lineTo(x(805),y(174));g.stroke();g.setLineDash([]);
- const im=worldImages.concept;if(!im.naturalWidth)return;
+ loadPicture(worldImages.concept);const im=displayPicture(worldImages.concept);if(!im.naturalWidth)return;
  const stamps=[[14,806,159,95,65],[0,380,444,100,62],[1,1190,444,88,53],[1,1250,698,78,47],[4,714,564,43,31],[4,1068,613,37,28]];
- for(const [i,a,b,w,h] of stamps)g.drawImage(im,(i%4)*512+2,Math.floor(i/4)*512+2,508,508,x(a)-w/2,y(b)-h,w,h)
+ const scale=im.naturalWidth/2048;
+ for(const [i,a,b,w,h] of stamps)g.drawImage(im,((i%4)*512+2)*scale,(Math.floor(i/4)*512+2)*scale,508*scale,508*scale,x(a)-w/2,y(b)-h,w,h)
 }
 function cityDirectory(){if(["village","hill","cottage"].includes(city.area)){openAtlas("valley");return}
  const room=roomsCity[city.area],square=city.area==="street";

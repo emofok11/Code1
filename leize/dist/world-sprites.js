@@ -29,7 +29,7 @@ const worldSprite = (()=>{
   const p=actor.raw||{},size=actor.size||64,flip=pointsLeft(actor);
   const lure=actor.id==="lure",inRaid=typeof run!=="undefined"&&run?.p===p;
   const alpha=lure ? .45 : inRaid&&run.defeatAt!=null ? defeatOpacity(run) : inRaid&&run.hidden ? .66 : 1;
-  if(!actorPoses.naturalWidth&&!heroIdleArt.naturalWidth){
+  if(!displayPicture(actorPoses).naturalWidth&&!displayPicture(heroIdleArt).naturalWidth){
    const im=Art.get("player"),w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
    return frame(im,[0,0,w,h],[w/2,h],size/h,flip,alpha);
   }
@@ -41,7 +41,7 @@ const worldSprite = (()=>{
   if(martial.has(act)){
    const mix=Math.max(0,Math.min(1,(now-(p.poseStart??now))/Math.max(.08,(p.poseUntil||now+.4)-(p.poseStart??now))));
    const step=act==="block"?0:Math.round(mix*18),logicalW=170,logicalH=118,px=82,py=106;
-   const im=painted("martial:"+act+":"+step,logicalW*2,logicalH*2,g=>{
+   const im=painted("martial:"+keyFor(displayPicture(actorPoses))+":"+act+":"+step,logicalW*2,logicalH*2,g=>{
     const prev=ctx;ctx=g;g.scale(2,2);
     // The established poses read the engine clock. Supply an equivalent start
     // for this discrete frame, so every actor can share the resulting texture.
@@ -85,7 +85,7 @@ const worldSprite = (()=>{
   return {im:art,margin,ratio:w/sw};
  }
  function resident(actor){
-  if(!residentArt.naturalWidth)return null;
+  if(!displayPicture(residentArt).naturalWidth)return null;
   const cell=residentPoseCell(actor.raw,actor.frame);
   return frame(cell.image,cell.src,[cell.src[2]/2,cell.foot],residentHeight(actor.raw)/cell.height,pointsLeft(actor));
  }

@@ -84,6 +84,7 @@ function createPaintStage(gl,makeProgram){
  const actorBuf=gl.createBuffer(),texCache=new Map(),maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE);
  let seq=0,uploadFailed=false;
  function imageTexture(img,linear=true){
+  if(img instanceof HTMLImageElement)img=displayPicture(img);
   if(img instanceof HTMLImageElement&&(!img.complete||!img.naturalWidth))return null;
   const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;if(!w||!h)return null;
   let entry=texCache.get(img);if(entry){entry.used=seq;return entry.texture}

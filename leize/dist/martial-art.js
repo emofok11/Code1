@@ -11,7 +11,7 @@ const martialOtherPoses=new Set(["block","parry","relic","talisman"]);
 
 function drawMartialPose(p,size,alpha,action){
  const keys=martialSwingKeys[action];
- if((!keys&&!martialOtherPoses.has(action))||!actorPoses.naturalWidth)return false;
+ if((!keys&&!martialOtherPoses.has(action))||!displayPicture(actorPoses).naturalWidth)return false;
  const start=p.poseStart??time, span=Math.max(.08,(p.poseUntil||start+.5)-start);
  const t=Math.min(1,Math.max(0,(time-start)/span));
  let frame=9,lean=0,rise=0,angle=.2;
@@ -49,7 +49,7 @@ function drawMartialPose(p,size,alpha,action){
   ctx.restore()
  }
  ctx.save();ctx.transform(1,0,-lean,1,0,0);
- ctx.drawImage(actorPoses,(frame%4)*256,Math.floor(frame/4)*256,256,256,-128*bodyScale,-252*bodyScale,256*bodyScale,256*bodyScale);
+ ctx.drawImage(displayPicture(actorPoses),(frame%4)*256,Math.floor(frame/4)*256,256,256,-128*bodyScale,-252*bodyScale,256*bodyScale,256*bodyScale);
  ctx.restore();
  if(keys){
   martialSword(hand[0],hand[1],angle,strong?43:35,strong?"#ffc670":"#87e8d4");

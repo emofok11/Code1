@@ -14,7 +14,7 @@ function railService(seconds=performance.now()/1000){
 // The fixed-camera renderer uses the same timetable. Mask the track between
 // the original painted columns so passengers and the ticket office stay in front.
 function paintRailTraffic(g,area,seconds){
- const rail=railService(),station=area==="station",cityImage=cityArt[area];
+ const rail=railService(),station=area==="station",cityImage=displayPicture(cityArt[area]);
  if(!cityImage?.naturalWidth)return;
  g.save();g.scale(W/900,H/506);
  if(station){
@@ -46,8 +46,8 @@ function paintRailTraffic(g,area,seconds){
     detail(789,121,18,64,leaf-7,119,14,70)
    }
    detail(409,98,76,22,x-15,98,30,21)
-   if(car===0&&worldImages.plaza.naturalWidth){
-    const img=worldImages.plaza;
+   if(car===0&&displayPicture(worldImages.plaza).naturalWidth){
+    const img=displayPicture(worldImages.plaza);
     g.save();g.beginPath();g.moveTo(x-89,99);g.lineTo(x-100,123);g.lineTo(x-106,169);
     g.lineTo(x-105,190);g.lineTo(x-89,192);g.closePath();g.clip();
     g.fillStyle="#29374c";g.fillRect(x-107,98,20,95);
@@ -76,7 +76,7 @@ function paintRailTraffic(g,area,seconds){
    const y=422-(x-753)*.32;g.strokeStyle="#816d6a";g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(x+8,y+3);g.stroke()
   }
   for(const d of [0,8]){g.strokeStyle="#a8acaf";g.lineWidth=1.6;g.beginPath();g.moveTo(735,423+d);g.lineTo(912,367+d);g.stroke()}
-  const img=worldImages.plaza;
+  const img=displayPicture(worldImages.plaza);
   if(img.naturalWidth){const d=rail.offset*.30;
    g.drawImage(img,img.naturalWidth*.5,0,img.naturalWidth*.25,img.naturalHeight,749+d,337-d*.32,164,86)}
  }

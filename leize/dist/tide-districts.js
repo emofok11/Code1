@@ -44,7 +44,7 @@ function districtRouteMap(image,person,stops){
  const pinStyle=p=>'left:'+p.x/16+'%;top:'+p.y/9+'%';
  const pins=stops.map((s,i)=>'<button class="ward-pin" data-act="'+s.action+'" style="'+pinStyle(s)+'" title="'+s.title+'" aria-label="前往'+s.title+'">'+(i+1)+'</button>').join("");
  const key=stops.map((s,i)=>'<button data-act="'+s.action+'"><b>'+(i+1)+'</b>'+s.title+'</button>').join("");
- return '<div class="ward-route"><img src="'+image.src+'" alt="沿道路分布的地标"><i class="you-dot" aria-label="当前位置" role="img" style="'+pinStyle(person)+'"></i>'+pins+'</div><p class="chart-key"><i></i>你在这里　·　点击地标查看目标，WASD 前往</p><div class="ward-key">'+key+'</div>';
+ return '<div class="ward-route"><img src="'+artSource(image.dataset.asset)+'" alt="沿道路分布的地标"><i class="you-dot" aria-label="当前位置" role="img" style="'+pinStyle(person)+'"></i>'+pins+'</div><p class="chart-key"><i></i>你在这里　·　点击地标查看目标，WASD 前往</p><div class="ward-key">'+key+'</div>';
 }
 function roadRibbon(m,path,width,material,color,z){
  const prior=m.material;m.material=material;
