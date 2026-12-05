@@ -19,7 +19,7 @@ function updateVitals(r){
 const portraitCells=["hero","netkeeper","boatman","hillmaster","officer","merchant","engineer","doctor","hydro","courier"];
 function portraitArt(id){
  const i=portraitCells.indexOf(id);
- return i<0?'<canvas class="resident-bust" width="160" height="160"></canvas>':'<i class="painted-face" aria-hidden="true" style="--face-x:'+i%5*25+'%;--face-y:'+Math.floor(i/5)*100+'%"></i>';
+ return i<0?'<canvas class="resident-bust" width="160" height="160"></canvas>':'<i class="painted-face'+(id==="hero"?" hero-face":"")+'" aria-hidden="true" style="--face-x:'+i%5*25+'%;--face-y:'+Math.floor(i/5)*100+'%"></i>';
 }
 function drawResidentBust(id){
  const canvas=panel.querySelector(".resident-bust");

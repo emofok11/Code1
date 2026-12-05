@@ -75,7 +75,15 @@ function journeyTitle(){
  const main=latest?"read:"+latest.slot:"new";
  const buttons='<button class="journey-start" data-act="journey:'+main+'">开始游戏 <span aria-hidden="true">→</span></button>';
  const extra=(latest?btn("journey:new","新游戏"):"")+(rows.length?btn("journey:load","读取存档"):"");
- openPanel("title","开始游戏",'<div class="journey-cover"><div><h1>赛博山海经</h1><p>'+(latest?"继续旅程 · "+journeySummary(latest):"新游戏 · 寒溪河谷 · 雾溪村")+'</p>'+buttons+'<div class="journey-alt">'+extra+'</div></div></div>');
+ const lite=artRevisions["quick/plate-village.webp"]?artSource("quick/plate-village.webp"):"";
+ const initial=lite?' style="--cover-paint:url('+lite+')"':"";
+ openPanel("title","开始游戏",'<div class="journey-cover"'+initial+'><div><h1>赛博山海经</h1><p>'+(latest?"继续旅程 · "+journeySummary(latest):"新游戏 · 寒溪河谷 · 雾溪村")+'</p>'+buttons+'<div class="journey-alt">'+extra+'</div></div></div>');
+ const cover=panel.querySelector(".journey-cover");
+ if(lite)setTimeout(()=>{
+  if(!cover.isConnected)return;
+  const full=picture("plate-village.webp"),show=()=>{if(cover.isConnected)cover.style.removeProperty("--cover-paint")};
+  if(pictureReady(full))show();else{full.addEventListener("load",show,{once:true});loadPicture(full,"low")}
+ },500);
  panel.querySelector(".journey-start").focus({preventScroll:true});
 }
 function saveMenu(message=""){

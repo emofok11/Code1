@@ -39,7 +39,7 @@ const diorama=(()=>{
  const frag=`precision highp float;
  varying vec3 point,n,col;varying float kind,eyeDepth,railClip;
  uniform float shadowPass;uniform vec4 veil;uniform vec3 actorScreen,haze;uniform float tick,dynamicPass;uniform sampler2D sunMap,details,floors;
- uniform float floorId,havePaint;uniform vec3 pivot;uniform vec4 orbit,lens;uniform sampler2D cityInk,wardStone;uniform float haveWard;uniform vec3 lampPos[6],lampColor[6];
+ uniform float floorId,havePaint;uniform vec3 pivot;uniform vec4 orbit,lens;uniform sampler2D cityInk,wardStone;uniform float haveWard;uniform vec3 lampPos[6],lampColor[6];uniform int lampCount;
  `+sunSpace+`
  float noise(vec2 p){return fract(sin(dot(mod(p,256.),vec2(12.9898,78.233)))*43758.5453);}
  // Intersect the reflected viewing ray with an actual painted elevation across the canal.
@@ -142,12 +142,12 @@ const diorama=(()=>{
    float fur=smoothstep(.1,.96,silk)*(.4+.6*noise(floor(point.xz*.7)));
    shaded=col*(.80+.18*max(0.,dot(norm,light)))+vec3(.080,.039,.068)*fur;
   }
-  if(kind>24.5){
+  if(kind>24.5&&kind<34.){
    vec3 an=abs(norm);vec2 coords=an.z>.6?point.xy:an.x>an.y?vec2(point.y,-point.z):vec2(point.x,-point.z);
    float grain=texture2D(details,(vec2(0.,1.)+fract(coords/93.)*.98+.01)*.25).g;
    shaded=paint*(vec3(.65,.73,.89)+vec3(.27,.25,.19)*sun+.16*grain+.018*sin(point.z*.53));
   }
-  if(kind>=34.){
+  if(kind>=34.&&(kind<=35.5||haveWard<=.5)){
    vec2 q=abs(norm.z)>.65?point.xy:vec2(abs(norm.x)>abs(norm.y)?point.y:point.x,point.z);
    float wash=.5*silt(q/37.)+.32*silt(q/13.)+.18*silt(q/3.);
    float speck=smoothstep(.80,.98,silt(q/1.6));
@@ -183,7 +183,7 @@ const diorama=(()=>{
    float glint=exp(-abs(point.y-648.-sin(point.x*.036)*5.)*.043)*(.3+.7*noise(floor(point.xy/vec2(4.,1.3))));
    shaded=tileColor*(.76+.24*grout)+vec3(.32,.22,.105)*glint;
   }
-  for(int i=0;i<6;i++){vec3 l=lampPos[i]-point;float rr=dot(l,l);
+  for(int i=0;i<6;i++){if(i>=lampCount)break;vec3 l=lampPos[i]-point;float rr=dot(l,l);
    shaded+=lampColor[i]*exp(-rr/9400.)*(.06+.24*max(0.,dot(norm,normalize(l+vec3(.01)))))*(.33+paint);}
   float emissive=smoothstep(.76,1.,max(max(paint.r,paint.g),paint.b));
   shaded=mix(shaded,paint*1.12,emissive*.63);
@@ -247,7 +247,7 @@ const diorama=(()=>{
    gl=canvas.getContext("webgl",{...options,antialias:true,powerPreference:"high-performance"})||
       canvas.getContext("webgl",{...options,antialias:false,powerPreference:"default"});
    if(!gl)return selectRenderer(false);
-   main=program(vertex,frag,["position","normal","albedo","material"],["pivot","orbit","lens","actorScreen","veil","sunMap","cityInk","wardStone","haveWard","tick","dynamicPass","haze","shadowPass","details","floors","floorId","havePaint","lampPos","lampColor","motionTime","railPose","foxBase"]);
+   main=program(vertex,frag,["position","normal","albedo","material"],["pivot","orbit","lens","actorScreen","veil","sunMap","cityInk","wardStone","haveWard","tick","dynamicPass","haze","shadowPass","details","floors","floorId","havePaint","lampPos","lampColor","lampCount","motionTime","railPose","foxBase"]);
    depth=program(depthVert,depthFrag,["position","material"],[]);sky=program(skyV,skyF,["position"],["orbit","lens","haze","skyPaint","skyId"]);
    painter=createPaintStage(gl,program);neutral=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,neutral);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([128,128,128,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
@@ -331,6 +331,32 @@ const diorama=(()=>{
   }
  }
  function attributeReset(){for(let i=0;i<4;i++)gl.disableVertexAttribArray(i)}
+ // Batch contiguous triangles. Bounds enclose whole triangles including their height.
+ function valleyBatches(mesh){
+  const ranges=[],data=mesh.data;
+  for(let first=0;first<mesh.length/10;first+=384){
+   const end=Math.min(first+384,mesh.length/10);let lx=Infinity,ly=Infinity,lz=Infinity,hx=-Infinity,hy=-Infinity,hz=-Infinity,animated=false;
+   for(let k=first*10;k<end*10;k+=10){
+    const x=data[k],y=data[k+1]/grid,z=data[k+2],material=data[k+9];
+    lx=Math.min(lx,x);hx=Math.max(hx,x);ly=Math.min(ly,y);hy=Math.max(hy,y);lz=Math.min(lz,z);hz=Math.max(hz,z);
+    if(material===24||material===30||(material>=31&&material<=33))animated=true
+   }
+   ranges.push({first,end,x:(lx+hx)/2,y:(ly+hy)/2,z:(lz+hz)/2,r: animated?Infinity:1+surveyScale*.5*Math.hypot(hx-lx,hy-ly,hz-lz)})
+  }
+  return ranges
+ }
+ function visibleArchitecture(batches,origin){
+  const a=shot,x0=a.x+origin[0],y0=(a.y+origin[1])/grid,halfW=a.w/(2*a.f),halfH=a.h/(2*a.f),rw=Math.hypot(1,halfW),rh=Math.hypot(1,halfH);
+  let first=-1,end=0;
+  for(const b of batches){
+   const x=(b.x-x0)*surveyScale,y=(b.y-y0)*surveyScale,z=(b.z-a.z)*surveyScale,along=x*a.s+y*a.c;
+   const depth=a.dist-a.cp*along-a.sp*z;
+   const visible=depth+b.r>=near&&Math.abs(x*a.c-y*a.s)<=depth*halfW+b.r*rw&&Math.abs(along*a.sp-z*a.cp)<=depth*halfH+b.r*rh;
+   if(visible){if(first<0)first=b.first;end=b.end}
+   else if(first>=0){gl.drawArrays(gl.TRIANGLES,first,end-first);first=-1}
+  }
+  if(first>=0)gl.drawArrays(gl.TRIANGLES,first,end-first)
+ }
  function sceneMesh(scene,layout){
   const m=new SolidMesh();
   if(valleyViewOrigin(scene))buildRiverBasin(m,scene==="cottage");else{
@@ -388,9 +414,10 @@ const diorama=(()=>{
   }
 
   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,m.span(),gl.STATIC_DRAW);
-  return {buffer,panels:painter.panels(m.panels),sections:m.stationSections,hidden:m.stationSections?new Set():null,lights:m.lights,count:m.length/10,propBuffer:gl.createBuffer(),propKey:null,propCount:0}
+  return {buffer,batches:valleyViewOrigin(scene)?valleyBatches(m):null,panels:painter.panels(m.panels),sections:m.stationSections,hidden:m.stationSections?new Set():null,lights:m.lights,count:m.length/10,propBuffer:gl.createBuffer(),propKey:null,propCount:0}
  }
- function drawArchitecture(model,offset){
+ function drawArchitecture(model,offset,origin){
+  if(model.batches){visibleArchitecture(model.batches,origin);return}
   if(!model.sections){gl.drawArrays(gl.TRIANGLES,0,model.count);return}
   stationCutaway(model.sections,shot,model.hidden,offset);
   let first=0;
@@ -417,7 +444,7 @@ const diorama=(()=>{
     valley?worldImages.valleyMaterials:districtPlans[scene]?worldImages.districtStone:null,
     scene==="street"?worldImages.concept:null,...s.panels.ranges.map(range=>range.image)])]
   }
-  if(!sceneArtReady(s.sceneArt,scene,actors.some(a=>a.kind==="citizen")))return true;
+  if(!sceneArtReady(s.sceneArt,scene,actors.filter(a=>a.kind==="citizen").map(a=>a.raw)))return true;
   const ratio=Math.min(devicePixelRatio||1,1.35,Math.sqrt(1650000/(width*height)));const w=Math.round(width*ratio),h=Math.round(height*ratio);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   camera(scene,focus,width,height,view.s);const eye=projection(focus.x,focus.y,38);
@@ -425,9 +452,6 @@ const diorama=(()=>{
   activeScene=scene;
   const haze=({cottage:[.52,.68,.68],village:[.52,.68,.68],hill:[.52,.68,.68],reedbank:[.52,.68,.68],street:[.36,.42,.59],station:[.39,.55,.65],forest:[.48,.42,.55],garden:[.55,.64,.64],court:[.40,.48,.58],den:[.29,.31,.38],works:[.38,.37,.43],tea:[.43,.39,.39]})[scene]||[.52,.57,.70];
   lighting.begin(w,h);gl.viewport(0,0,w,h);gl.clearColor(...haze,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
-  gl.useProgram(sky.p);attributeReset();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.enableVertexAttribArray(sky.position);gl.vertexAttribPointer(sky.position,2,gl.FLOAT,false,0,0);uniforms(sky,haze);gl.activeTexture(gl.TEXTURE3);const valleySky=!!valleyViewOrigin(scene);const skyArt=painter.imageTexture(valleySky?worldImages.valleyVista:worldImages.sky);
-  gl.bindTexture(gl.TEXTURE_2D,skyArt||neutral);gl.uniform1i(sky.skyPaint,3);
-  gl.uniform1f(sky.skyId,skyArt?({cottage:6,village:6,hill:6,reedbank:6,street:4,tea:1,southWard:4,eastWard:5,market:4,southShoal:5,northRidge:5,garden:3,forest:2,court:2})[scene]??-1:-1);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.DEPTH_TEST);gl.useProgram(main.p);attributeReset();uniforms(main,haze);gl.uniform3f(main.pivot,shot.x+origin[0],(shot.y+origin[1])/grid,shot.z);gl.uniform1f(main.tick,time%900);
   gl.uniform3f(main.actorScreen,eye[0]*ratio,(height-eye[1])*ratio,eye[2]);gl.uniform4f(main.veil,42*ratio*shot.scale,55*ratio*shot.scale,shot.dist,scene==="station"?1:0);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowTex);gl.uniform1i(main.sunMap,0);
@@ -443,11 +467,17 @@ const diorama=(()=>{
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,cityInk||neutral);
   const lp=new Float32Array(18),lc=new Float32Array(18);
   s.lights.slice().sort((a,b)=>Math.hypot(a[0]-focus.x,a[1]*grid-focus.y)-Math.hypot(b[0]-focus.x,b[1]*grid-focus.y)).slice(0,6).forEach((light,i)=>{lp.set(light.slice(0,3),i*3);lc.set(light.slice(3),i*3)});
-  gl.uniform3fv(main.lampPos,lp);gl.uniform3fv(main.lampColor,lc);
+  gl.uniform1i(main.lampCount,Math.min(6,s.lights.length));gl.uniform3fv(main.lampPos,lp);gl.uniform3fv(main.lampColor,lc);
   const rail=railService(),stop=railStops[scene],bore=stop?stop.x+railBoreDistance:0;
   const foxBase=scene==="market"?[984,369/grid,157]:[marketEntry.x,375/grid,154];
   gl.uniform4f(main.railPose,rail.offset,rail.doors,bore,0);gl.uniform3fv(main.foxBase,foxBase);gl.uniform1f(main.motionTime,time);
-  gl.uniform1f(main.shadowPass,0);gl.uniform1f(main.dynamicPass,0);bind(main,s.buffer);drawArchitecture(s,rail.offset);gl.uniform3f(main.pivot,shot.x,shot.y/grid,shot.z);
+  gl.uniform1f(main.shadowPass,0);gl.uniform1f(main.dynamicPass,0);bind(main,s.buffer);drawArchitecture(s,rail.offset,origin);gl.uniform3f(main.pivot,shot.x,shot.y/grid,shot.z);
+  // Opaque geometry has populated depth. Far-plane pixels alone need a sky shader.
+  gl.depthMask(false);
+  gl.useProgram(sky.p);attributeReset();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.enableVertexAttribArray(sky.position);gl.vertexAttribPointer(sky.position,2,gl.FLOAT,false,0,0);uniforms(sky,haze);gl.activeTexture(gl.TEXTURE3);const valleySky=!!valleyViewOrigin(scene);const skyArt=painter.imageTexture(valleySky?worldImages.valleyVista:worldImages.sky);
+  gl.bindTexture(gl.TEXTURE_2D,skyArt||neutral);gl.uniform1i(sky.skyPaint,3);
+  gl.uniform1f(sky.skyId,skyArt?({cottage:6,village:6,hill:6,reedbank:6,street:4,tea:1,southWard:4,eastWard:5,market:4,southShoal:5,northRidge:5,garden:3,forest:2,court:2})[scene]??-1:-1);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.depthMask(true);gl.useProgram(main.p);
   const key=scene+":"+actors.length+":"+props.length;
   if(drawTime<0||time-drawTime>=1/30||key!==paintKey){
    motion.length=0;

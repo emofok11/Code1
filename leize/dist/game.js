@@ -301,34 +301,47 @@ function paintValley(g,left,top){
 }
 const loadingLayer=$("#sceneLoading"),loadingText=$("#sceneLoadingText"),retryArtButton=loadingLayer.querySelector("button");
 let sceneArtBusy=true,artWaitSince=performance.now(),artArea="",pendingSceneArt=[];
-const detailRequests=new Set();
-function loadSceneDetails(images){
+const detailRequests=new Map(),artFailures=new WeakMap();
+function retryFailedArt(img,priority,now){
+ if(!img.hasAttribute("src")||pictureReady(img)||navigator.onLine===false)return false;
+ if(!img.complete&&now-(artRequestTime.get(img)??now)<60000)return false;
+ const failure=artFailures.get(img)||{attempts:0,after:now+1000};
+ if(now<failure.after){artFailures.set(img,failure);return false}
+ failure.attempts++;failure.after=now+Math.min(60000,2000*2**Math.min(5,failure.attempts));
+ artFailures.set(img,failure);loadPicture(img,priority,true);return true
+}
+function loadSceneDetails(images,now){
+ // Slow transfers may finish in the background without reserving every download slot.
+ for(const [img,since] of detailRequests)if(img.complete||now-since>20000)detailRequests.delete(img);
  for(const img of images){
   if(detailRequests.size>=3)break;
-  if(!(img instanceof HTMLImageElement)||img.hasAttribute("src"))continue;
-  detailRequests.add(img);
-  const finish=()=>{detailRequests.delete(img);img.removeEventListener("load",finish);img.removeEventListener("error",finish)};
-  img.addEventListener("load",finish);img.addEventListener("error",finish);loadPicture(img,"low")
+  if(!(img instanceof HTMLImageElement)||pictureReady(img)||detailRequests.has(img))continue;
+  if(img.hasAttribute("src")){
+   if(!retryFailedArt(img,"low",now))continue
+  }else loadPicture(img,"low");
+  detailRequests.set(img,now)
  }
 }
-function sceneArtReady(environment,scene,withCitizens){
- const required=new Set([heroIdleArt,actorPoses,...environment]);
- if(withCitizens)required.add(residentArt);
+function sceneArtReady(environment,scene,residents){
+ const now=performance.now(),required=new Set([run?heroAlertArt:heroIdleArt,heroWalkArt,actorPoses]);
+ for(const s of residents)required.add(residentBaseSheet(s));
+ for(const img of environment)if(img instanceof HTMLImageElement)required.add(img);
  if(run)for(const m of run.mobs)if(m.hp>0&&!m.innerDemon)required.add(picture("unit-"+(m.kind==="echofox"?"fox":m.kind)+".png"));
  pendingSceneArt=[];
  if(artArea!==scene){artWaitSince=performance.now();artArea=scene}
  for(const img of required){
   if(!(img instanceof HTMLImageElement)||pictureReady(img))continue;
-  const small=firstPicture(img);loadPicture(small,"high");
+  const small=firstPicture(img);loadPicture(small,"high");retryFailedArt(small,"high",now);
   if(pictureReady(small))continue;
   // On a failed or stalled preview, race the full original without cancelling it.
-  if(small!==img&&(small.complete||performance.now()-artWaitSince>3200))loadPicture(img,"high");
+  if(small!==img&&(small.complete||now-(artRequestTime.get(small)??now)>10000)){loadPicture(img,"high");retryFailedArt(img,"high",now)}
   pendingSceneArt.push(img)
  }
  if(!pendingSceneArt.length){
   if(sceneArtBusy){sceneArtBusy=false;loadingLayer.hidden=true}
-  if(withCitizens){required.add(residentLifeArt);if(scene==="station")required.add(stationWaitArt)}
-  loadSceneDetails(required);return true
+  for(const s of residents)required.add(residentMotionSheet(s));
+  if(residents.some(s=>s.local?.waitRow!=null))required.add(stationWaitArt);
+  loadSceneDetails(new Set([run?heroAlertEnd:heroRestEnd,...required]),now);return true
  }
  if(!sceneArtBusy){resetInput();artWaitSince=performance.now()}
  sceneArtBusy=true;loadingLayer.hidden=false;
@@ -350,7 +363,7 @@ function drawPaintedScene(){
  const image=origin?valleyPlate:background||terrain,area=run?.room||(mode==="city"?city.area:mode==="den"?"den":approach);
  const sheets=[image];if(area==="station"||area==="street")sheets.push(worldImages.plaza);if(area==="cottage")sheets.push(cottageCutaway);
  if(area==="den"&&saved.estate.built.length)sheets.push(caveBuiltArt);
- if(!sceneArtReady(sheets,area,mode==="city"&&roomsCity[area].spots.some(s=>s.kind==="npc"||s.local)))return;
+ if(!sceneArtReady(sheets,area,mode==="city"?roomsCity[area].spots.filter(s=>s.kind==="npc"||s.local):[]))return;
  ctx.save();ctx.translate(-view.x,-view.y);ctx.scale(view.s,view.s);
  if(image===valleyPlate)paintValley(ctx,-800-origin[0],-800-origin[1]);else paintBackdrop(ctx,image);
  if(depthOfField&&displayPicture(image).naturalWidth)drawBackdropFocus(image);
@@ -359,6 +372,9 @@ function drawPaintedScene(){
  ctx.restore()
 }
 function draw(){
+ // The title cover fills the viewport. Building the cottage mesh here delays the chosen save.
+ if(panelName==="title"||panelName==="loadMenu"&&!key)return;
+ if(!stageInitialized){stageInitialized=true;initDiorama(frame,world)}
  camera();spatial3D=renderStage();ctx.clearRect(0,0,width,height);
  if(spatial3D){if(sceneArtBusy)return;stageHud()}else{drawPaintedScene();if(sceneArtBusy)return}
  if(panelName==="fishing")paintFishingLine();
@@ -457,7 +473,8 @@ world.addEventListener("pointermove",e=>{if(run&&!modal.open&&!sceneArtBusy)aimA
 const stick=$("#stick");let stickId=null;function setStick(e){const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,l=Math.hypot(x,y),f=l>25?25/l:1;joy={x:x*f/25,y:y*f/25};stick.firstElementChild.style.transform="translate("+x*f+"px,"+y*f+"px)"}
 stick.onpointerdown=e=>{if(e.pointerType!=="touch"||sceneArtBusy)return;stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e)};stick.onpointermove=e=>{if(e.pointerId===stickId)setStick(e)};stick.onlostpointercapture=()=>{stickId=null;joy={x:0,y:0};stick.firstElementChild.style.transform=""};
 document.addEventListener("visibilitychange",()=>{if(document.hidden){if(!run)save();resetInput();pause()}});window.addEventListener("blur",()=>{resetInput();if(mode==="raid")pause()});window.addEventListener("resize",resize);
-initDiorama(frame,world);Art.mount();chooseApproach("garden");resize();
+let stageInitialized=false;
+Art.mount();chooseApproach("garden");resize();
 const sceneLink=startData&&launchParams.get("slot")===requestedSlot?launchParams.get("scene"):null;
 const firstArea=Object.hasOwn(roomsCity,sceneLink)?sceneLink:(startData?saved.origin.settlement:"cottage");
 enterCity(licensed()||["hill","village","cottage"].includes(firstArea)?firstArea:"village");

@@ -85,7 +85,7 @@ const worldSprite = (()=>{
   return {im:art,margin,ratio:w/sw};
  }
  function resident(actor){
-  if(!displayPicture(residentArt).naturalWidth)return null;
+  if(!pictureReady(residentBaseSheet(actor.raw)))return null;
   const cell=residentPoseCell(actor.raw,actor.frame);
   return frame(cell.image,cell.src,[cell.src[2]/2,cell.foot],residentHeight(actor.raw)/cell.height,pointsLeft(actor));
  }

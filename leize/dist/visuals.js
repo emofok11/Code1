@@ -1,15 +1,27 @@
 "use strict";
-const heroIdleArt=picture("hero-idle.webp"),actorPoses=picture("poses.webp");
+const splitActors=!!artRevisions["actors/hero-rest.webp"];
+const heroIdleArt=picture(splitActors?"actors/hero-rest.webp":"hero-idle.webp"),actorPoses=picture("poses.webp");
+const heroWalkArt=splitActors?picture("actors/hero-walk.webp"):heroIdleArt;
+const heroAlertArt=splitActors?picture("actors/hero-alert.webp"):heroIdleArt;
+const heroRestEnd=splitActors?picture("actors/hero-rest-end.webp"):heroIdleArt;
+const heroAlertEnd=splitActors?picture("actors/hero-alert-end.webp"):heroIdleArt;
 const humanArtHeight=194;
 function heroPoseCell(action,p,now,alert){
  if(action==="search"&&displayPicture(actorPoses).naturalWidth)return searchPoseCell(p,now);
- if(action==="run"&&displayPicture(heroIdleArt).naturalHeight>=1280){
+ if(action==="run"&&pictureReady(heroWalkArt)){
   const step=Math.floor(p.walk??now*13)%8;
-  return {image:displayPicture(heroIdleArt),src:[step*256,1024,256,256],height:humanArtHeight}
+  return {image:heroWalkArt,src:[step*256,splitActors?0:1024,256,256],height:humanArtHeight}
  }
- if((action==="idle"||!displayPicture(actorPoses).naturalWidth)&&displayPicture(heroIdleArt).naturalWidth){
+ const standing=alert?heroAlertArt:heroIdleArt;
+ if((action==="idle"||!pictureReady(actorPoses))&&pictureReady(standing)){
   const step=Math.floor(now*(alert?8:6.25))%16;
-  return {image:displayPicture(heroIdleArt),src:[step%8*256,((alert?2:0)+Math.floor(step/8))*256,256,256],height:humanArtHeight}
+  if(splitActors){
+   const end=alert?heroAlertEnd:heroRestEnd;
+   const returning=step>=8,ready=pictureReady(end);
+   const col=returning&&!ready?15-step:step%8;
+   return {image:returning&&ready?end:standing,src:[col*256,0,256,256],height:humanArtHeight}
+  }
+  return {image:standing,src:[step%8*256,((alert?2:0)+Math.floor(step/8))*256,256,256],height:humanArtHeight}
  }
  const i=action==="idle"||action==="run"?4:heroFrame(action,p,now);
  return {image:displayPicture(actorPoses),src:[i%4*256,Math.floor(i/4)*256,256,256],height:humanArtHeight}

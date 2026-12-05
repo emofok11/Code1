@@ -5,7 +5,7 @@ function artSource(file){
  if(typeof offlineArt!=="undefined")return offlineArt[file];
  return artRevisions[file]?file+"?rev="+artRevisions[file]:file
 }
-const smallPictures=new WeakMap();
+const smallPictures=new WeakMap(),artRequestTime=new WeakMap();
 function picture(file){
  if(!pictureCache.has(file)){
   const image=new Image();image.dataset.asset=file;pictureCache.set(file,image)
@@ -15,11 +15,12 @@ function picture(file){
 function loadPicture(image,priority="auto",retry=false){
  if(!(image instanceof HTMLImageElement)||image.hasAttribute("src")&&!retry)return;
  const url=artSource(image.dataset.asset);if(!url)return;
- image.fetchPriority=priority;
+ artRequestTime.set(image,performance.now());image.fetchPriority=priority;image.decoding="async";
  image.src=retry&&!url.startsWith("data:")?url+(url.includes("?")?"&":"?")+"retry="+Date.now():url
 }
 function firstPicture(image){
- if(typeof offlineArt!=="undefined")return image;
+ // Foreground sprites are sampled at native resolution, including the first playable frame.
+ if(typeof offlineArt!=="undefined"||image===actorPoses||image===residentArt||image===heroIdleArt||image===heroAlertArt||image===heroWalkArt)return image;
  if(smallPictures.has(image))return smallPictures.get(image);
  const name="quick/"+image.dataset.asset.replace(/\.[^.]+$/,".webp");
  const small=artRevisions[name]?picture(name):image;
@@ -31,7 +32,17 @@ const roomArt={garden:picture("herb-garden.webp"),works:picture("machine-hall.we
 const roomNames={court:"雷泽前庭",garden:"百草药圃",works:"荒废机造坊"};
 const point=(x,y)=>({x,y});
 const roomLayout={court:{},garden:{},works:{}};
-function inPoly(x,y,points){let within=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const [a,b]=points[i],[c,d]=points[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)within=!within}return within}
+// Survey polygons are immutable once installed. Reject distant banks before testing their edges.
+const surveyBounds=new WeakMap();
+function boundsOf(poly){
+ let b=surveyBounds.get(poly);
+ if(!b){b=[Infinity,Infinity,-Infinity,-Infinity];for(const [x,y] of poly){
+  b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)
+ }surveyBounds.set(poly,b)}
+ return b
+}
+function inPoly(x,y,points){const b=boundsOf(points);if(x<b[0]||y<b[1]||x>b[2]||y>b[3])return false;
+ let within=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const [a,b]=points[i],[c,d]=points[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)within=!within}return within}
 function onFloor(x,y,layout){
  return inPoly(x,y,layout.edge)&&!layout.blocks.some(poly=>inPoly(x,y,poly))}
 function activeFloor(){
@@ -42,7 +53,10 @@ function activeFloor(){
 function clearLine(a,b,layout=activeFloor()){
   if(!onFloor(b.x,b.y,layout))return false;
   const dx=b.x-a.x,dy=b.y-a.y;
-  for(const poly of [layout.edge,...layout.blocks]){
+  const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x),top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y);
+  for(let k=-1;k<layout.blocks.length;k++){
+   const poly=k<0?layout.edge:layout.blocks[k],box=boundsOf(poly);
+   if(right<box[0]||left>box[2]||bottom<box[1]||top>box[3])continue;
    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
     const [vx,vy]=poly[j],[wx,wy]=poly[i],ex=wx-vx,ey=wy-vy,den=dx*ey-dy*ex;
     if(Math.abs(den)<1e-9)continue;

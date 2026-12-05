@@ -15,19 +15,31 @@ const residentStature=[62,61,63,57,61,56,55,62,61];
 const residentLifeArt=picture("resident-life.webp");
 function residentHeight(s){return residentStature[(people[s.id]||s.local).frame]}
 const stationWaitArt=picture("station-passengers.webp");
+function residentBaseSheet(s){
+ const file="actors/citizen-"+(people[s.id]||s.local).frame+".webp";
+ return artRevisions[file]?picture(file):residentArt
+}
+function residentMotionSheet(s){
+ const frame=(people[s.id]||s.local).frame;
+ const row=s.local?.walkRow!=null?9+s.local.walkRow:frame;
+ const file="actors/resident-"+row+".webp";
+ return artRevisions[file]?picture(file):residentLifeArt
+}
 function residentPoseCell(s,frame){
  const height=residentPaintHeights[frame],seed=residentSeed(s);
  if(!s.moving&&s.local?.waitRow!=null&&stationWaitArt.naturalWidth&&!residentWork(s)){
   const step=Math.floor((time+s.local.waitPhase)*3)%16;
   return {image:stationWaitArt,src:[step%8*192,(s.local.waitRow*2+Math.floor(step/8))*256,192,256],height,foot:250}
  }
- if(residentLifeArt.naturalWidth){
+ const motion=residentMotionSheet(s);
+ if(pictureReady(motion)){
   const working=!!residentWork(s)&&s.duty.elapsed>1.5&&s.duty.elapsed<5.5&&conversation?.who!==s.id;
   const cycle=s.moving?2:working?1:0,row=s.local?.walkRow!=null?9+s.local.walkRow:frame;
   const step=s.moving?Math.floor(s.walk||0)%8:Math.floor(time*(working?3.3:2.4)+(seed%13))%8;
-  return {image:residentLifeArt,src:[(cycle*8+step)*144,row*192,144,192],height:144,foot:187.5}
+  return {image:motion,src:[(cycle*8+step)*144,motion===residentLifeArt?row*192:0,144,192],height:144,foot:187.5}
  }
- return {image:displayPicture(residentArt),src:[frame%3*256,Math.floor(frame/3)*256,256,256],height,foot:250}
+ const base=residentBaseSheet(s);
+ return {image:base,src:[base===residentArt?frame%3*256:0,base===residentArt?Math.floor(frame/3)*256:0,256,256],height,foot:250}
 }
 function moveResident(s,x,y){
  const dx=x-s.x,dy=(y-s.y)/.61,distance=Math.hypot(dx,dy);
@@ -119,7 +131,7 @@ function refreshCityHud(force=false){
  if(force)$("#footercenter").textContent=licensed()?"云川城 · 城市通行证已连接":"寒溪河谷 · "+realm().name+" · 历练 "+discipleLevel()+" 级"
 }
 function drawCitizen(s){
- if(!displayPicture(residentArt).naturalWidth)return;
+ if(!pictureReady(residentBaseSheet(s)))return;
  const cell=residentPoseCell(s,(people[s.id]||s.local).frame),scale=residentHeight(s)/cell.height,w=cell.src[2];
  ellipse(s.x,s.y,14,4,"#10242788",true);ctx.save();ctx.translate(s.x,s.y);ctx.scale(s.face||1,1);
  ctx.drawImage(cell.image,...cell.src,-w*scale/2,-cell.foot*scale,w*scale,cell.src[3]*scale);ctx.restore()

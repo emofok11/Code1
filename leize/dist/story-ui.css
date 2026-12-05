@@ -4,6 +4,7 @@
 .vitals{position:absolute;z-index:2;left:var(--hud-x);top:var(--hud-y);width:297px;min-height:112px;pointer-events:none;isolation:isolate;color:var(--paper);text-shadow:0 1px 3px #101817}
 .vitals::before{content:"";position:absolute;inset:0 -6px 1px 31px;z-index:-1;background:linear-gradient(95deg,#0b191df5 18%,#112026ec 64%,#192727bf 87%,#17252b08);clip-path:polygon(1% 0,89% 1%,95% 5%,90% 6%,99% 9%,94% 13%,98% 14%,96% 25%,99% 28%,95% 33%,100% 37%,96% 42%,98% 48%,96% 55%,100% 64%,94% 67%,99% 73%,93% 80%,96% 85%,86% 89%,89% 92%,76% 93%,70% 97%,10% 99%,0 87%)}
 .vitals-portrait{position:absolute;left:4px;top:26px;width:61px;height:61px;transform:rotate(45deg);padding:2px;background:linear-gradient(135deg,#e4c790,#777c73 52%,#e3c996);outline:1px solid #1a2527;outline-offset:2px;box-shadow:0 3px 9px #061215a6;pointer-events:auto}
+.vitals-portrait .painted-face,.painted-face.hero-face{background-image:url(hero-face.webp?rev=74012c2325d1);background-size:100% 100%;background-position:center}
 .vitals-portrait i{width:100%;height:100%;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);transform:rotate(-45deg) scale(1.41);background-color:#243538}
 .vitals-portrait:disabled{opacity:1;cursor:default}.vitals-portrait:focus-visible{outline:2px solid #a6f7d9}
 .vitals-content{margin-left:79px;padding:5px 16px 6px 0}
@@ -121,7 +122,7 @@ body[data-mode=raid] :is(.area-tag,.raidclock){z-index:5}
 #modal[data-panel=title]{box-sizing:border-box;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;color:#fff7dd;background:#152927;overflow:auto}
 #modal[data-panel=title] .modalhead{display:none}
 #modal[data-panel=title] #panel{padding:0}
-.journey-cover{min-height:100dvh;display:flex;align-items:flex-end;padding:clamp(26px,8vw,125px);box-sizing:border-box;background:linear-gradient(90deg,#0e2023d9,#10232142 63%,transparent),linear-gradient(0deg,#122125bd,transparent 52%),url(plate-village.webp?rev=93ff55d98f72) center 47%/cover}
+.journey-cover{min-height:100dvh;display:flex;align-items:flex-end;padding:clamp(26px,8vw,125px);box-sizing:border-box;background:linear-gradient(90deg,#0e2023d9,#10232142 63%,transparent),linear-gradient(0deg,#122125bd,transparent 52%),var(--cover-paint,url(plate-village.webp?rev=93ff55d98f72)) center 47%/cover}
 .journey-cover>div{padding:.6rem 0 1.2rem}
 .journey-cover h1{color:#fff4d5;font:700 clamp(43px,7.6vw,104px)/1.15 var(--serif);letter-spacing:.12em;margin:0;text-shadow:0 4px 28px #132321}
 #modal .journey-cover p{color:#e4d8b7;font:500 clamp(14px,1.6vw,21px)/1.6 var(--serif);margin:16px 0 clamp(24px,5vh,58px)}
