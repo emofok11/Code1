@@ -1,6 +1,9 @@
 "use strict";
 // Each carried unit has its own footprint and pack position.
 const items = {
+ astralPass:{name:"星枢合符",tier:3,bulk:1,value:180,heat:4,art:"key",use:"金丹修士在云川龙脉站台消耗一枚，可进入蚀月浮京。禁炉或镜宫首领掉落。"},
+ eclipseCodex:{name:"蚀月引星诀",tier:4,bulk:1,value:690,heat:20,art:"scroll",use:"带回后在武学中消耗一份感悟研习，星轨能打断蓄势。"},
+ starDial:{name:"浑天星仪",tier:4,bulk:2,value:780,heat:24,art:"core",use:"带回后在本命法宝栏契合。御器可显影并震击周身敌人。"},
  note:{name:"水印药笺",tier:1,bulk:1,value:13,heat:0,art:"scroll",use:"在本局行囊内辨读，找到药师留下的私藏"},
  ore:   {name:"雷灵晶",tier:1,bulk:1,value:12,heat:3,art:"crystal",use:"炼丹、修复剑匣和渡劫的基础灵材"},
  bone:  {name:"夔牛雷骨",tier:3,bulk:2,value:88,heat:9,art:"sword",use:"锻炉强化雷铳"},
@@ -46,7 +49,7 @@ Object.assign(items,{
 });
 const footprints={mirrorCarp:[2,1],frostTrout:[2,1],moonVeil:[2,1],nerve:[2,1],hide:[1,2],bone:[3,1],core:[2,2],plate:[3,1],lens:[2,1],jade:[1,2],coil:[2,1],silk:[1,2],lotus:[1,2],key:[1,2],surveyPack:[2,1],vaultPack:[2,2]};
 for(const [id,item] of Object.entries(items)){[item.w,item.h]=footprints[id]||[1,1];item.bulk=item.w*item.h}
-const indivisible=new Set(["rootPearl","reedBook","core","lens","jade","charm","surveyPack","vaultPack","key","nerve","pearl","thunderCodex","mirrorCodex"]);
+const indivisible=new Set(["astralPass","eclipseCodex","starDial","rootPearl","reedBook","core","lens","jade","charm","surveyPack","vaultPack","key","nerve","pearl","thunderCodex","mirrorCodex"]);
 const pileLimits={ore:8,herb:12,moss:10,bolt:16,tonic:3,vial:4,lotus:3,folio:6,note:4,bone:2,plate:3,hide:4,chip:5};
 for(const [id,i] of Object.entries(items))i.stack=indivisible.has(id)?1:pileLimits[id]||Math.max(2,Math.floor(8/i.bulk));
 function bundleRolls(ids){

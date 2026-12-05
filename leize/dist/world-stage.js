@@ -1,6 +1,6 @@
 "use strict";
 let spatial3D=false;
-const actorSize=m=>({fox:108,echofox:108,bull:118,stalker:47,grazer:39,rival:64,hound:32}[m.kind]||64);
+const actorSize=m=>m.lord?eclipseLords[m.lord].size:({fox:108,echofox:108,bull:118,stalker:47,grazer:39,rival:64,hound:32}[m.kind]||64);
 const lookHistory=new WeakMap();
 function facing(raw){return raw.heading??(raw.face===-1?Math.PI:0)}
 function actorAt(kind,id,raw,size,frame=0){
@@ -84,7 +84,7 @@ function cycleTarget(){
 }
 function targetMarker(){
  const m=run.target;if(!m?.hp||!run.mobs.includes(m))return;
- const c=combatSight(run.p,m)?"#ffdb84":"#9cc6e4";ring(m,c,20);label(m.x,m.y-actorSize(m)-9,"锁定 · "+wildlife[m.kind],c)
+ const c=combatSight(run.p,m)?"#ffdb84":"#9cc6e4";ring(m,c,20);label(m.x,m.y-actorSize(m)-9,"锁定 · "+(m.title||wildlife[m.kind]),c)
 }
 function combatSight(a,b){
  // Light foliage, water and foreground artwork do not absorb a shot. Only a solid

@@ -98,6 +98,14 @@ const diorama=(()=>{
   }
   float sun=max(0.,dot(norm,light))*(1.-occlusion*.78);
   vec3 shaded=paint*(vec3(.54,.59,.72)+vec3(.62,.50,.35)*sun+max(0.,norm.z)*.12);
+  if(abs(kind-90.)<.1){
+   vec2 tile=p/vec2(34.,62.);tile.y+=.5*mod(floor(tile.x),2.);
+   vec2 grout=min(fract(tile),1.-fract(tile))*vec2(34.,62.);
+   float seam=smoothstep(.3,1.4,min(grout.x,grout.y));
+   vec3 slate=mix(vec3(.15,.19,.27),vec3(.32,.34,.43),silt(p*.031)*.55+noise(floor(tile))*.45);
+   shaded=mix(vec3(.09,.11,.15),slate+vec3(.02,.06,.08)*silt(p*.12),seam)*(.92+.22*sun);
+  }
+  if(abs(kind-91.)<.1){shaded=col*1.30+vec3(.03,.018,.025);}
   if(kind>4.5&&kind<5.5){
    float wave=sin(p.y*.052+tick*.93+sin(p.x*.015))*sin(p.x*.014+tick*.42);
    shaded=mix(paint,vec3(.29,.67,.72),smoothstep(.85,1.,wave)*.48);
@@ -147,7 +155,7 @@ const diorama=(()=>{
    float grain=texture2D(details,(vec2(0.,1.)+fract(coords/93.)*.98+.01)*.25).g;
    shaded=paint*(vec3(.65,.73,.89)+vec3(.27,.25,.19)*sun+.16*grain+.018*sin(point.z*.53));
   }
-  if(kind>=34.&&(kind<=35.5||haveWard<=.5)){
+  if(kind>=34.&&kind<89.5&&(kind<=35.5||haveWard<=.5)){
    vec2 q=abs(norm.z)>.65?point.xy:vec2(abs(norm.x)>abs(norm.y)?point.y:point.x,point.z);
    float wash=.5*silt(q/37.)+.32*silt(q/13.)+.18*silt(q/3.);
    float speck=smoothstep(.80,.98,silt(q/1.6));
@@ -160,7 +168,7 @@ const diorama=(()=>{
    vec3 pigment=texture2D(wardStone,(cell+.005+.990*uv)*.5).rgb;
    shaded=pigment*(.76+.30*sun)*(1.-occlusion*.19);
   }
-  if(kind>=39.5&&haveWard>.5){
+  if(kind>=39.5&&kind<89.5&&haveWard>.5){
    float id=floor(kind-39.5);
    vec3 an=abs(norm);vec2 plan=an.z>.54?point.xy:vec2(an.x>an.y?point.y:point.x,-point.z);
    if(id==0.)plan=point.xy;
@@ -213,7 +221,14 @@ const diorama=(()=>{
   vec3 moon=vec3(orbit.x*.31-orbit.y*(-.91),orbit.y*.31+orbit.x*(-.91),.28);
   float d=distance(ray,moon);c+=vec3(.87,.72,.46)*(1.-smoothstep(.041,.045,d))*.9;
   c+=vec3(.23,.17,.10)*exp(-8.*d);
-  if(skyId==6.){
+  if(skyId==7.){
+   float az=atan(ray.x*orbit.x+ray.y*orbit.y,-ray.x*orbit.y+ray.y*orbit.x);
+   float u=.025+.95*abs(fract(az/6.283185+.25)*2.-1.);
+   vec3 vista=texture2D(skyPaint,vec2(u,clamp((.52-altitude)/.88,.002,.998))).rgb;
+   float clouds=skyNoise(vec2(az*2.5,altitude*4.0));
+   vec3 abyss=mix(vec3(.065,.076,.15),vec3(.19,.18,.32),clouds);
+   c=mix(abyss,mix(vista,vec3(.19,.20,.34),.18),smoothstep(-.47,-.04,altitude));
+  }else if(skyId==6.){
    float az=atan(ray.x*orbit.x+ray.y*orbit.y,-ray.x*orbit.y+ray.y*orbit.x);
    float u=.025+.95*abs(fract(az/6.283185+.30)*2.-1.);
    vec3 landscape=texture2D(skyPaint,vec2(u,clamp((.46-altitude)/.63,.002,.997))).rgb;
@@ -371,7 +386,7 @@ const diorama=(()=>{
  }
  function sceneMesh(scene,layout,expedition){
   const m=new SolidMesh();
-  if(valleyViewOrigin(scene))buildRiverBasin(m,scene==="cottage");else{
+  if(scene==="eclipse")buildEclipseCity(m);else if(valleyViewOrigin(scene))buildRiverBasin(m,scene==="cottage");else{
   const outdoor=["southShoal","street","southWard","eastWard","court","garden","forest"].includes(scene),soil=["forest","garden"].includes(scene);
   const inland=scene==="eastWard"||scene==="northRidge"||scene==="market";
   m.material=inland?35:outdoor?5:0;m.box(800,500,-99,12200,8000,52,inland?(scene==="northRidge"?"#9eafbd":scene==="market"?"#5d4d58":"#778760"):outdoor?"#285363":"#303546");
@@ -428,7 +443,7 @@ const diorama=(()=>{
   }
 
   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,m.span(),gl.STATIC_DRAW);
-  return {buffer,batches:(valleyViewOrigin(scene)||postRoads[scene])?valleyBatches(m):null,panels:painter.panels(m.panels),sections:m.stationSections,hidden:m.stationSections?new Set():null,lights:m.lights,count:m.length/10,propBuffer:gl.createBuffer(),propKey:null,propCount:0}
+  return {buffer,batches:(scene==="eclipse"||valleyViewOrigin(scene)||postRoads[scene])?valleyBatches(m):null,panels:painter.panels(m.panels),sections:m.stationSections,hidden:m.stationSections?new Set():null,lights:m.lights,count:m.length/10,propBuffer:gl.createBuffer(),propKey:null,propCount:0}
  }
  function drawArchitecture(model,offset,origin){
   if(model.batches){visibleArchitecture(model.batches,origin);return}
@@ -460,7 +475,7 @@ const diorama=(()=>{
   const s=cache.get(modelKey)||sceneMesh(tile,tile===scene?layout:valleyArea(tile),expedition);if(!cache.has(modelKey)){cache.set(modelKey,s);if(cache.size>3){const key=cache.keys().next().value;gl.deleteBuffer(cache.get(key).buffer);gl.deleteBuffer(cache.get(key).propBuffer);gl.deleteBuffer(cache.get(key).panels.buffer);cache.delete(key)}}
   if(!s.sceneArt){
    const valley=!!valleyViewOrigin(tile);
-   s.sceneArt=[...new Set([worldImages.details,worldImages.floors,valley||postRoads[tile]?worldImages.valleyVista:worldImages.sky,
+   s.sceneArt=[...new Set([worldImages.details,worldImages.floors,tile==="eclipse"?roomArt.eclipse:valley||postRoads[tile]?worldImages.valleyVista:worldImages.sky,
     valley||postRoads[tile]?worldImages.valleyMaterials:districtPlans[tile]?worldImages.districtStone:null,
     tile==="street"?worldImages.concept:null,...s.panels.ranges.map(range=>range.image)])]
   }
@@ -470,7 +485,7 @@ const diorama=(()=>{
   camera(scene,focus,width,height,view.s);const eye=projection(focus.x,focus.y,38);
   if(lastStatic!==s){sunPass(s);lastStatic=s;drawTime=-1}
   activeScene=scene;
-  const haze=({cottage:[.52,.68,.68],village:[.52,.68,.68],hill:[.52,.68,.68],reedbank:[.52,.68,.68],street:[.36,.42,.59],station:[.39,.55,.65],forest:[.48,.42,.55],garden:[.55,.64,.64],court:[.40,.48,.58],den:[.29,.31,.38],works:[.38,.37,.43],tea:[.43,.39,.39]})[tile]||[.52,.57,.70];
+  const haze=({eclipse:[.15,.19,.34],cottage:[.52,.68,.68],village:[.52,.68,.68],hill:[.52,.68,.68],reedbank:[.52,.68,.68],street:[.36,.42,.59],station:[.39,.55,.65],forest:[.48,.42,.55],garden:[.55,.64,.64],court:[.40,.48,.58],den:[.29,.31,.38],works:[.38,.37,.43],tea:[.43,.39,.39]})[tile]||[.52,.57,.70];
   if(horizon)for(let i=0;i<3;i++)haze[i]+=([.52,.68,.68][i]-haze[i])*horizon;
   lighting.begin(w,h);gl.viewport(0,0,w,h);gl.clearColor(...haze,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.DEPTH_TEST);gl.useProgram(main.p);attributeReset();uniforms(main,haze);gl.uniform3f(main.pivot,shot.x+origin[0],(shot.y+origin[1])/grid,shot.z);gl.uniform1f(main.tick,time%900);
@@ -495,9 +510,9 @@ const diorama=(()=>{
   gl.uniform1f(main.shadowPass,0);gl.uniform1f(main.dynamicPass,0);bind(main,s.buffer);drawArchitecture(s,rail.offset,origin);gl.uniform3f(main.pivot,shot.x,shot.y/grid,shot.z);
   // Opaque geometry has populated depth. Far-plane pixels alone need a sky shader.
   gl.depthMask(false);
-  gl.useProgram(sky.p);attributeReset();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.enableVertexAttribArray(sky.position);gl.vertexAttribPointer(sky.position,2,gl.FLOAT,false,0,0);uniforms(sky,haze);gl.activeTexture(gl.TEXTURE3);const valleySky=!!valleyViewOrigin(tile)||!!postRoads[tile];const skyArt=painter.imageTexture(valleySky?worldImages.valleyVista:worldImages.sky);
+  gl.useProgram(sky.p);attributeReset();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.enableVertexAttribArray(sky.position);gl.vertexAttribPointer(sky.position,2,gl.FLOAT,false,0,0);uniforms(sky,haze);gl.activeTexture(gl.TEXTURE3);const valleySky=!!valleyViewOrigin(tile)||!!postRoads[tile];const skyArt=painter.imageTexture(tile==="eclipse"?roomArt.eclipse:valleySky?worldImages.valleyVista:worldImages.sky);
   gl.bindTexture(gl.TEXTURE_2D,skyArt||neutral);gl.uniform1i(sky.skyPaint,3);
-  gl.uniform1f(sky.riverBlend,horizon);gl.uniform1f(sky.skyId,skyArt?({cottage:6,village:6,hill:6,reedbank:6,street:4,tea:1,southWard:4,eastWard:5,market:4,southShoal:5,northRidge:5,garden:3,forest:2,court:2})[tile]??-1:-1);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.uniform1f(sky.riverBlend,horizon);gl.uniform1f(sky.skyId,skyArt?({eclipse:7,cottage:6,village:6,hill:6,reedbank:6,street:4,tea:1,southWard:4,eastWard:5,market:4,southShoal:5,northRidge:5,garden:3,forest:2,court:2})[tile]??-1:-1);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.depthMask(true);gl.useProgram(main.p);
   const key=scene+":"+actors.length+":"+props.length;
   if(drawTime<0||time-drawTime>=1/30||key!==paintKey){

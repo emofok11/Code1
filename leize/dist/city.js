@@ -39,6 +39,8 @@ function residentPoseCell(s,frame){
   return {image:motion,src:[(cycle*8+step)*144,motion===residentLifeArt?row*192:0,144,192],height:144,foot:187.5}
  }
  const base=residentBaseSheet(s);
+ const preview=displayPicture(base);
+ if(preview!==base&&pictureReady(preview)){const scale=preview.naturalWidth/256;return {image:preview,src:[0,0,preview.naturalWidth,preview.naturalHeight],height:height*scale,foot:250*scale}}
  return {image:base,src:[base===residentArt?frame%3*256:0,base===residentArt?Math.floor(frame/3)*256:0,256,256],height,foot:250}
 }
 function moveResident(s,x,y){
@@ -105,9 +107,57 @@ function flagFor(person){
 function guideTo(id){
  if(mode!=="city")return;
  const fieldGuides={raidTrace:"southWild",raidWorks:"southWild",raidLift:"southWild",raidGarden:"eastWild"};const target=locationIndex[id]||locationIndex[fieldGuides[id]]||locationIndex.board;
- const next=target.area===city.area?target.spot:nextCityDoor(city.area,target.area);
- if(!next)return;closePanel();city.hint=target.spot.id;
- notify("目标："+next.title+" · WASD 前往，靠近后按 F");refreshCityHud(true)
+ closePanel();city.hint=target.spot.id;
+ if(planCityWalk(target))notify("正在寻路 · "+target.spot.title+"　WASD 可中止");
+ refreshCityHud(true)
+}
+function planCityWalk(target){
+ const area=city.area,room=roomsCity[area],p=city.p,through=target.area!==area;
+ const spot=through?nextCityDoor(area,target.area):target.spot;
+ city.goal=null;
+ if(!spot){notify("当前区域没有已开放的通路");return false}
+ let end={x:spot.x,y:spot.y},path;
+ const road=through&&postStops[spot.id]?postRoads.street:null;
+ if(road){
+  if(!licensed()){notify("东岭关需筑基通行灯");return false}
+  const origin=area==="hill"?valleyOrigins.hill:road.origin,dir=area==="hill"?1:-1;
+  const stations=road.line.filter(q=>(q[0]-road.seam)*dir<35);
+  if(dir<0)stations.reverse();
+  const points=stations.map(([x,y])=>({x:x-origin[0],y:y-origin[1]}));
+  let best=0;for(let i=1;i<points.length;i++)if(dist(p,points[i])<dist(p,points[best]))best=i;
+  const head=routeTo(p,points[best],room);if(head.length)path=[...head,...points.slice(best+1)];
+ }else{
+  if(through&&valleyLinks[spot.id])end.y+=area==="hill"?9:-9;
+  if(!through&&spot.id==="reedRoad")end.x-=28;
+  if(!through&&valleyLinks[spot.id]&&spot.id!=="reedRoad")end.y+=area==="hill"?-18:18;
+  path=walkingRoad(area,p,end)||routeTo(p,end,room);
+  if(!path.length&&!through){
+   for(let i=0;i<12&&!path.length;i++){
+    const angle=i*Math.PI/6,q={x:end.x+Math.cos(angle)*32,y:end.y+Math.sin(angle)*23};
+    if(clearLine(q,spot,room))path=routeTo(p,q,room)
+   }
+  }
+ }
+ if(!path?.length){notify("暂时找不到可行走的道路 · "+spot.title);return false}
+ city.goal={path,endNode:spot,target:target.spot.id,through};return true
+}
+function advanceCityWalk(dt){
+ const g=city.goal,p=city.p;if(!g||dt<=0)return;
+ if(!g.through&&atCounter(g.endNode.id)&&dist(p,g.endNode)<Math.min(40,g.endNode.reach??78)){
+  city.goal=null;notify("已抵达"+g.endNode.title+" · 按 F 交互");return
+ }
+ const dest=g.path[0];
+ if(!dest){city.goal=null;
+  if(g.through&&g.endNode.kind==="door"&&atCounter(g.endNode.id)&&!postStops[g.endNode.id]&&!valleyLinks[g.endNode.id])interactCity(g.endNode);
+  else if(!g.through&&!atCounter(g.endNode.id)&&g.endNode.kind==="npc")planCityWalk(locationIndex[g.target]);
+  else notify(atCounter(g.endNode.id)?"已抵达"+g.endNode.title+" · 按 F 交互":"已到路口 · "+g.endNode.title);
+  return
+ }
+ const dx=dest.x-p.x,dy=dest.y-p.y,t=Math.min(1,dt/Math.max(.00001,Math.hypot(dx/213,dy/175)));
+ const before={x:p.x,y:p.y};move(p,dx*t,dy*t);
+ if(dist(dest,p)<1)g.path.shift();
+ p.moving=dist(p,before)>.01;if(p.moving){p.walk+=dt*13;if(Math.abs(dx)>.5)p.face=Math.sign(dx)}
+ else if(Math.hypot(dx*t,dy*t)>.1){city.goal=null;notify("道路受阻 · 请重新选择目标")}
 }
 function cityGuideMark(){
  const target=locationIndex[city.hint];
@@ -117,8 +167,10 @@ function cityGuideMark(){
 function cityTick(dt){
  const p=city.p,{dx,dy}=impulse();
  p.moving=false;const len=Math.hypot(dx,dy);
- if(len){const old={x:p.x,y:p.y};move(p,dx/len*213*dt,dy/len*175*dt);p.moving=dist(old,p)>.04;if(p.moving){p.walk+=dt*13;if(Math.abs(dx)>.1)p.face=dx>0?1:-1}}
- if(continueValley(city.area,city))return;autoThreshold();if(mode!=="city"||modal.open)return;advanceResidents(dt);if((city.refresh-=dt)<=0)refreshCityHud()
+ if(len){city.goal=null;const old={x:p.x,y:p.y};move(p,dx/len*213*dt,dy/len*175*dt);p.moving=dist(old,p)>.04;if(p.moving){p.walk+=dt*13;if(Math.abs(dx)>.1)p.face=dx>0?1:-1}}
+ else advanceCityWalk(dt);
+ const target=city.goal?.target;
+ if(continueValley(city.area,city)){if(!run&&target)planCityWalk(locationIndex[target]);return}autoThreshold();if(mode!=="city"||modal.open)return;advanceResidents(dt);if((city.refresh-=dt)<=0)refreshCityHud()
 }
 function refreshCityHud(force=false){
  if(!city||mode!=="city")return;city.refresh=.20;
@@ -135,7 +187,7 @@ function refreshCityHud(force=false){
  if(force)$("#footercenter").textContent=licensed()?"云川城 · 城市通行证已连接":"寒溪河谷 · "+realm().name+" · 历练 "+discipleLevel()+" 级"
 }
 function drawCitizen(s){
- if(!pictureReady(residentBaseSheet(s)))return;
+ if(!pictureReady(displayPicture(residentBaseSheet(s))))return;
  const cell=residentPoseCell(s,(people[s.id]||s.local).frame),scale=residentHeight(s)/cell.height,w=cell.src[2];
  ellipse(s.x,s.y,14,4,"#10242788",true);ctx.save();ctx.translate(s.x,s.y);ctx.scale(s.face||1,1);
  ctx.drawImage(cell.image,...cell.src,-w*scale/2,-cell.foot*scale,w*scale,cell.src[3]*scale);ctx.restore()

@@ -29,7 +29,7 @@ const worldSprite = (()=>{
   const p=actor.raw||{},size=actor.size||64,flip=pointsLeft(actor);
   const lure=actor.id==="lure",inRaid=typeof run!=="undefined"&&run?.p===p;
   const alpha=lure ? .45 : inRaid&&run.defeatAt!=null ? defeatOpacity(run) : inRaid&&run.hidden ? .66 : 1;
-  if(!displayPicture(actorPoses).naturalWidth&&!displayPicture(heroIdleArt).naturalWidth){
+  if(!displayPicture(actorPoses).naturalWidth&&!displayPicture(heroIdleArt).naturalWidth&&!pictureReady(firstLight.get("hero"))){
    const im=Art.get("player"),w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
    return frame(im,[0,0,w,h],[w/2,h],size/h,flip,alpha);
   }
@@ -85,12 +85,12 @@ const worldSprite = (()=>{
   return {im:art,margin,ratio:w/sw};
  }
  function resident(actor){
-  if(!pictureReady(residentBaseSheet(actor.raw)))return null;
+  if(!pictureReady(displayPicture(residentBaseSheet(actor.raw))))return null;
   const cell=residentPoseCell(actor.raw,actor.frame);
   return frame(cell.image,cell.src,[cell.src[2]/2,cell.foot],residentHeight(actor.raw)/cell.height,pointsLeft(actor));
  }
  function creature(actor,now){
-  const raw=actor.raw||{},echo=actor.kind==="echofox",im=Art.get(echo?"fox":actor.kind);
+  const raw=actor.raw||{},echo=actor.kind==="echofox",portrait=raw.lord&&lordPortrait(raw),im=pictureReady(portrait)?portrait:Art.get(echo?"fox":actor.kind);
   const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
   if(!w||!h)return null;
   const flip=!pointsLeft(actor),scale=(actor.size||64)/h;

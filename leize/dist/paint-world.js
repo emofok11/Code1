@@ -3,7 +3,7 @@ const panelNames=["shop","bureau","gateTrim","banner","bannerGold","lantern","ca
 const plazaPanelNames=["bureauSide","foxFacade","railFace","terraceWindows"];
 const conceptPanelNames=["hallBureau","cornerShop","sealGate","sealTower","redMaple","lampPaper","hangingSilk","smallRocks","eastTower","westTower","goldSpire","nightCliff","foxLight","jadeDragon","goldPalace","waterCliff"];
 const paintedFloors=["street","southWard","eastWard","market","bureau","station","tea","den","court","garden","works","forest"];
-const worldImages={details:picture("surface-atlas.png"),panels:picture("paint-panels.webp"),plaza:picture("yun-paint.webp"),concept:picture("concept-parts.webp"),harbor:picture("yun-harbor.webp"),floors:picture("paint-floors.webp"),sky:picture("paint-horizons.webp"),teaPaint:cityArt.tea,eastPaint:cityArt.eastWard,gardenPaint:roomArt.garden,gardenFloor:roomArt.garden,teaFloor:cityArt.tea,stationPaint:cityArt.station,bureauPaint:cityArt.bureau,stationSigns:stationSigns()};
+const worldImages={eclipseTiles:picture("eclipse-tiles.webp"),eclipseScroll:picture("eclipse-scroll.webp"),details:picture("surface-atlas.png"),panels:picture("paint-panels.webp"),plaza:picture("yun-paint.webp"),concept:picture("concept-parts.webp"),harbor:picture("yun-harbor.webp"),floors:picture("paint-floors.webp"),sky:picture("paint-horizons.webp"),teaPaint:cityArt.tea,eastPaint:cityArt.eastWard,gardenPaint:roomArt.garden,gardenFloor:roomArt.garden,teaFloor:cityArt.tea,stationPaint:cityArt.station,bureauPaint:cityArt.bureau,stationSigns:stationSigns()};
 function paintMaterialIndex(rgb){
  const [r,g,b]=rgb,max=Math.max(r,g,b);
  if(b>r*1.05&&g>r*1.16&&max<.64)return 1;
@@ -128,7 +128,7 @@ function createPaintStage(gl,makeProgram){
    for(const [x,y,z,u,v] of p.surface)vertices.push(x,y,z,(2+508*u)/2048,.75+(2+508*v)/2048);
    ranges.push({first,count:p.surface.length,image:worldImages.concept,part:p.part});faces+=p.surface.length/3
   }
-  for(const name of ["cottageArt","wardDesign","coastDesign","valleyMaterials","villageFacades","valleyVista","valleyLife","valleyStudy","valleyFoliage","riverPaint","teaPaint","eastPaint","gardenPaint","gardenFloor","teaFloor","stationPaint","stationGlass","stationDragon","stationSigns","railLivery","railCab","bureauPaint","bureauSpirit"]){
+  for(const name of ["eclipseTiles","eclipseScroll","cottageArt","wardDesign","coastDesign","valleyMaterials","villageFacades","valleyVista","valleyLife","valleyStudy","valleyFoliage","riverPaint","teaPaint","eastPaint","gardenPaint","gardenFloor","teaFloor","stationPaint","stationGlass","stationDragon","stationSigns","railLivery","railCab","bureauPaint","bureauSpirit"]){
    let batch;
    for(const p of list)if(p.name===name){
     if(!batch||batch.section!==p.section){

@@ -2,7 +2,7 @@
 // Both chart sizes use the same surveyed floor and actual interaction positions.
 const expeditionSheets=new WeakMap(),chartPigments=picture("expedition-ink.webp");
 chartPigments.addEventListener("load",()=>{
- if(!run?.expedition)return;
+ if(!run?.expedition||run.expedition==="eclipse")return;
  const map=panelName==="railMap"&&panel.querySelector(".expedition-map canvas");
  if(map)paintExpeditionChart(map.getContext("2d"),map.width,map.height,run,true)
 });
@@ -63,6 +63,7 @@ function paintExpeditionChart(g,w,h,r,legend){
  mark(r.p,"#172c32","circle",pins.some(p=>dist(p,r.p)<70)?"":"你");g.fillStyle="#fff4c9";g.beginPath();g.arc(r.p.x*w/1600,r.p.y*h/900,legend?2.5:1.4,0,Math.PI*2);g.fill()
 }
 function expeditionMap(){
+ if(run.expedition==="eclipse")return eclipseMap(run);
  const r=run,j=journeys[r.expedition],hot=r.expedition==="furnace",remaining=Math.max(0,Math.floor(r.time));
  const clock=Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0");
  openPanel("railMap","封境勘地录",'<section class="expedition-map"><div class="chart-heading"><div><h2>'+j.name+'</h2></div><div class="chart-clock">距封锁 <b>'+clock+'</b></div></div><figure><canvas width="900" height="506" aria-label="'+j.name+'路线、首领栖地及撤离点"></canvas><i>北 ↑</i></figure><div class="chart-key"><span>● 你的位置</span><span>◆ 首领栖地</span><span>◇ 撤离点</span></div><p>'+(hot?(r.power?"货梯已通电，沿东侧道路前往东南货梯。":"东北配电台控制东南货梯。接通电源后可撤离。"):"南侧阶道连接镜主栖地，东岸青玉台可撤离。")+'</p></section>');

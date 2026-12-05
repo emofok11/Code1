@@ -65,6 +65,7 @@ function castManual(slot){if(!saved.origin.phase||(!licensed()&&slot))return;
  if(d.manual[slot]>0||r.p.qi<m.qi){notify(d.manual[slot]>0?"经脉尚在回转":"灵力不足");return}
  endSearch();d.buffer=false;d.manual[slot]=m.cd;r.p.qi-=m.qi;d.pressure=Math.min(14,d.pressure+2);pose(r.p,"cast",.46);
  if(id==="breath"){r.p.hp=Math.min(hpMax,r.p.hp+12);d.brace=Math.min(65,d.brace+10)}const bond=resonance(id);emitTechnique(["thunder","stormbook"].includes(id)?"storm":["phantom","moonbook"].includes(id)?"mirror":"pulse",1);
+ if(id==="starbook"){for(const a of targetsIn(bond?280:235)){cueStrike(a,a.cast?72:46,"#e1b5ff","stormbook");breakCast(a,.85)}if(bond)d.brace=Math.min(65,d.brace+15)}
  if(id==="stormbook"){for(const a of targetsIn(bond?268:220)){cueStrike(a,a.cast?69:48,"#e7d5ff","stormbook");breakCast(a,1.05)}if(bond)d.brace=Math.min(65,d.brace+18);r.noise=20}
  if(id==="moonbook"){makeLure(5);d.scan=6;d.fold=bond?2:1;d.foldUntil=r.clock+6}
  if(id==="thunder"){for(const a of targetsIn(195)){cueStrike(a,wet(a)||a.air>0?43:28,"#a9eeff","thunder");if(bond)breakCast(a,.7)}r.noise=Math.min(20,r.noise+3)}
@@ -73,7 +74,7 @@ function castManual(slot){if(!saved.origin.phase||(!licensed()&&slot))return;
  if(id==="crescent"){move(r.p,Math.cos(facing(r.p))*38,Math.sin(facing(r.p))*23);pose(r.p,"launcher",.42);for(const a of headingTargets(122)){const air=a.air>0;cueStrike(a,air?46:30,"#efcb9b","crescent");if(air&&saved.practice.arm==="claw")r.p.qi=Math.min(qiMax(),r.p.qi+6);if(!isGreatBeast(a))a.air=air&&bond?1.1:.45;breakCast(a,.35)}}
  if(id==="phantom")makeLure(bond?6:3.6);
  if(id==="pulse"){const targets=targetsIn(180);for(const a of targets){cueStrike(a,23,"#8ee3d4","pulse");breakCast(a,.9);if(!isGreatBeast(a))move(a,(a.x-r.p.x)*.24,(a.y-r.p.y)*.24)}if(bond&&targets.length)d.brace=65}
- flashRune(m.glyph,"#e6d3a6",m.name);worldAudio.foley(({thunder:"bolt",stormbook:"bolt",pulse:"scan",crescent:"rise"})[id]||id,.72)
+ flashRune(m.glyph,"#e6d3a6",m.name);worldAudio.foley(({thunder:"bolt",stormbook:"bolt",starbook:"bolt",pulse:"scan",crescent:"rise"})[id]||id,.72)
 }
 function makeLure(t){run.duel.lure={x:run.p.x,y:run.p.y,t,hp:9999,kind:"lure"};run.hidden=Math.max(run.hidden,t*.7)}
 function flashRune(glyph,color,name){const d=run.duel;d.rune={glyph,color,t:.6};if(name)d.verse={name,end:run.clock+1.05}}
@@ -82,9 +83,10 @@ function invokeRelic(){if(!licensed())return;
  if(d.relic>0||r.p.qi<18){notify(d.relic>0?"命器尚在回转":"御器需要 18 灵力");return}
  endSearch();r.p.qi-=18;d.relic=9+saved.wear;d.pressure=Math.min(14,d.pressure+3);const lv=p.levels[id];
  if(id==="sword"){const foes=targetsIn(290).sort((a,b)=>(b.air||0)-(a.air||0)||dist(a,r.p)-dist(b,r.p));for(let i=0;i<2+lv&&foes.some(m=>m.hp>0);i++){const live=foes.filter(m=>m.hp>0);cueStrike(live[i%live.length],18+lv*2,"#f2d999","edge")}}
+ if(id==="astrolabe"){d.scan=5+lv;r.guard=Math.max(r.guard,1+lv*.3);for(const a of targetsIn(195))cueStrike(a,28+lv*5,"#c8c3ff","pulse")}
  if(id==="mirror"){makeLure(4+lv);d.scan=4+lv}
  if(id==="shell"){r.guard=Math.max(r.guard,2+lv*.7);d.brace=65}
- emitTechnique(id==="sword"?"storm":id==="mirror"?"mirror":"pulse");pose(r.p,"relic",.7);flashRune(artifacts[id].glyph,"#edc67f",artifacts[id].name);worldAudio.foley(({sword:"rise",mirror:"moonbook",shell:"shell"})[id])
+ emitTechnique(id==="sword"?"storm":id==="mirror"?"mirror":"pulse");pose(r.p,"relic",.7);flashRune(artifacts[id].glyph,"#edc67f",artifacts[id].name);worldAudio.foley(({sword:"rise",astrolabe:"scan",mirror:"moonbook",shell:"shell"})[id])
 }
 function castSeal(){if(!licensed())return;
  if(!combatReady())return;const r=run,d=r.duel,type=r.sealType;
@@ -111,8 +113,8 @@ function combatHud(){
  const bar=$("#bossMeter");bar.hidden=!boss;
  if(boss){
   const cast=boss.cast,phase=boss.hp<=boss.max*.55;
-  label("bossTitle",boss.innerDemon?"潮镜心魔":r.expedition?journeys[r.expedition].boss:wildlife[boss.kind]);
-  label("bossPhase",phase?"二相 · 暴走":"一相 · 交锋");
+  label("bossTitle",boss.title?boss.title:boss.innerDemon?"潮镜心魔":r.expedition?journeys[r.expedition].boss:wildlife[boss.kind]);
+  label("bossPhase",boss.lord==="throne"?["","一相 · 校星","二相 · 叠印","三相 · 蚀月"][eclipsePhase(boss)]:boss.lord?"镇印守将":phase?"二相 · 暴走":"一相 · 交锋");
   label("bossCount",Math.ceil(boss.hp)+" / "+boss.max);
   $("#bossLife").style.width=100*boss.hp/boss.max+"%";
   bar.dataset.casting=String(!!cast);

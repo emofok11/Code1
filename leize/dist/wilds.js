@@ -1,7 +1,7 @@
 "use strict";
 roomArt.forest=picture("qingqiu.webp");roomNames.forest="青丘数据林";roomLayout.forest=forestFloor;scenery.forest=forestForeground;
 const wildlife={fox:"九尾",echofox:"尾影",grazer:"讹兽",stalker:"狌影",bull:"夔牛",hound:"巡矿雷兽",rival:"散修"};
-const isGreatBeast=m=>m.kind==="fox"||m.kind==="bull";
+const isGreatBeast=m=>!!m.lord||m.kind==="fox"||m.kind==="bull";
 function forestRoom(){
  const q=forestSpots,spawn=(kind,pos)=>mob(kind,pos.x,pos.y),cache=(kind,pos,loot,title)=>createContainer(kind,pos.x,pos.y,loot,title);
  return {nodes:[cache("scripture",q.cache,["folio"],"枫下经匣"),cache("plant",q.herb,["herb"],"幻雾药丛")],
@@ -77,6 +77,7 @@ function spawnMirrors(m){
  pop(m,"分镜","#f2bdf1")
 }
 function startPattern(m,target){
+ if(m.lord){eclipsePattern(m,target);return}
  const phase=m.hp/m.max<=.55,fox=m.kind==="fox",seq=fox?(phase?["tide","claw","mirror"]:["mirror","claw"]):(phase?["ring","rush","stamp"]:["stamp","rush"]);
  const index=m.attackNo||0,kind=m.innerDemon?(run.duel.manual.some(v=>v>0)?"echoWave":"echoBlade"):seq[index%seq.length],spec=patterns[kind],dx=target.x-m.x,dy=(target.y-m.y)/.61,l=Math.hypot(dx,dy)||1;
  m.attackNo=index+1;const wind=spec.time*(phase?.86:1);
@@ -91,6 +92,9 @@ function insideOmen(a,p){
  const along=dx*a.ux+dy*a.uy,cross=Math.abs(dx*a.uy-dy*a.ux);return along>=0&&along<=a.reach&&cross<=a.size
 }
 function bossTick(m,dt){
+ if(m.lord&&Math.hypot(run.p.x-m.homeX,(run.p.y-m.homeY)/.61)>360){
+  m.rush=m.cast=null;const home={x:m.homeX,y:m.homeY};if(dist(m,home)>4)setPath(m,home,75,dt);return
+ }
  if(m.rush){const q=m.rush,t=Math.min(q.t,dt);move(m,q.dx*t,q.dy*t);m.walk+=t*14;q.t-=t;if(q.t<=0)m.rush=null;return}
  const r=run,p=r.p,d=r.duel;const target=d.lure&&dist(m,d.lure)<360?d.lure:r.hidden?null:p;
  if(m.cast){

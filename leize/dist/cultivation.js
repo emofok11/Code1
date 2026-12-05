@@ -3,6 +3,7 @@ const realms=[
  {name:"筑基",load:5,slots:1,seals:2},{name:"金丹",load:8,slots:2,seals:3},{name:"元婴",load:11,slots:2,seals:5}
 ];
 const manuals={
+ starbook:{name:"蚀月引星诀",glyph:"蚀",cost:4,qi:32,cd:10,kind:"极品 · 星轨",book:"eclipseCodex",desc:"击断周身敌人的蓄势，正在施法的目标额外受创。",bond:"astrolabe",combo:"浑天星仪共鸣可扩大星轨并回复架势。"},
  breath:{name:"听潮吐纳诀",glyph:"息",cost:1,qi:6,cd:9,kind:"山门 · 调息",desc:"平复呼吸，恢复十二点气血与十点架势。",bond:"",combo:"青岚弟子入门功法"},
  stormbook:{name:"太古鸣雷真解",glyph:"劫",cost:4,qi:29,cd:9,kind:"极品 · 破阵",book:"thunderCodex",desc:"三叠雷纹贯通邻近异兽，蓄力大妖额外受创。",bond:"sword",combo:"剑匣共鸣：雷域扩大并回复架势"},
  moonbook:{name:"九尾折光天书",glyph:"影",cost:4,qi:27,cd:10,kind:"极品 · 幻步",book:"mirrorCodex",desc:"移形留饵、照出虚相，下一次近战命中追加折光伤害。",bond:"mirror",combo:"幻机共鸣：追击可触发两次折光"},
@@ -14,6 +15,7 @@ const manuals={
  pulse:{name:"回潮震脉篇",glyph:"潮",cost:3,qi:23,cd:6,kind:"控场",desc:"鸣响环形脉冲，震退并压制近身异兽。",bond:"shell",combo:"甲核共鸣：命中可修复架势"}
 };
 const artifacts={
+ astrolabe:{name:"浑天星仪",glyph:"枢",cost:3,mat:"jade",desc:"显影五秒，星盘震击近处敌人并短暂护身。"},
  sword:{name:"雷鼓磁轨剑匣",glyph:"刃",cost:2,desc:"御出连环飞剑，优先追击浮空目标。",mat:"bone"},
  mirror:{name:"九尾幻机",glyph:"镜",cost:2,desc:"放出假身吸引追猎，并显示镜像相位。",mat:"nerve"},
  shell:{name:"玄龟重甲核",glyph:"盾",cost:3,desc:"展开护罩，恢复格挡架势。",mat:"plate"}
@@ -34,8 +36,8 @@ function readPractice(raw){
  const list=Array.isArray(v.known)?v.known:[];
  const known=[...new Set(["thunder","scan",...list.filter(k=>Object.hasOwn(manuals,k))])];
  const forged=["edge",...(Array.isArray(v.forged)?v.forged.filter(k=>k==="claw"||k==="whip"):[])];
- return {known,forged:[...new Set(forged)],arm:forged.includes(v.arm)?v.arm:"edge",main:known.includes(v.main)?v.main:"thunder",sub:known.includes(v.sub)&&v.sub!==v.main?v.sub:"",
-  artifact:Object.hasOwn(artifacts,v.artifact)?v.artifact:"sword", levels:Object.fromEntries(Object.keys(artifacts).map(k=>[k,count(v.levels?.[k],2)])),
+ return {known,attunedStars:v.attunedStars===true,forged:[...new Set(forged)],arm:forged.includes(v.arm)?v.arm:"edge",main:known.includes(v.main)?v.main:"thunder",sub:known.includes(v.sub)&&v.sub!==v.main?v.sub:"",
+  artifact:Object.hasOwn(artifacts,v.artifact)&&(v.artifact!=="astrolabe"||v.attunedStars===true)?v.artifact:"sword", levels:Object.fromEntries(Object.keys(artifacts).map(k=>[k,count(v.levels?.[k],2)])),
   seal:Object.hasOwn(seals,v.seal)?v.seal:"spark",stock:Object.fromEntries(Object.keys(seals).map(k=>[k,v.stock?count(v.stock[k]):k==="spark"?2:1])),
   insight:count(v.insight),ascension:v.ascension===true}
 }
@@ -71,10 +73,10 @@ function cultivationPanel(tab=scrollTab,msg=""){
  if(tab==="meridian")body=progressCard();
  if(tab==="manuals")body='<div class="leaf-cards">'+Object.entries(manuals).map(([id,m])=>{
   const known=p.known.includes(id),cost=lessonCost(id),main=p.main===id,sub=p.sub===id;
-  let acts=known?sealButton("main:"+id,main?"主功 · Z":"设为主功",main)+(realm().slots>1&&!main?sealButton(sub?"remove":"sub:"+id,sub?"卸下副功":"设为副功"):""):m.book?sealButton("learn:"+id,"参悟整卷 · "+(id==="stormbook"?"天鼓禁炉":"九尾镜宫"),!saved[m.book]||!p.insight):sealButton("learn:"+id,"研习 · 残页×"+cost+" 感悟×1",saved.folio<cost||!p.insight);
+  let acts=known?sealButton("main:"+id,main?"主功 · Z":"设为主功",main)+(realm().slots>1&&!main?sealButton(sub?"remove":"sub:"+id,sub?"卸下副功":"设为副功"):""):m.book?sealButton("learn:"+id,"参悟整卷 · "+(id==="starbook"?"蚀月浮京":id==="stormbook"?"天鼓禁炉":"九尾镜宫"),!questItems(m.book)||!p.insight):sealButton("learn:"+id,"研习 · 残页×"+cost+" 感悟×1",saved.folio<cost||!p.insight);
   return leafCard(m.glyph,m.name,(main?"主功 Z":sub?"副功 X":known?"已习得":"待研习")+" · "+m.kind,m.desc+'<br><span class="manual-values">灵力 '+m.qi+"　冷却 "+m.cd+" 秒　占用 "+m.cost+" 脉</span>"+(m.bond?"<br>"+m.combo:""),acts,main||sub)
  }).join("")+'</div>';
- if(tab==="relics")body='<p>局内按 C 御器。命器随神魂归来；破损达三层时共鸣暂闭，可用雷灵晶修复。</p><div class="leaf-cards">'+Object.entries(artifacts).map(([id,a])=>leafCard(a.glyph,a.name,a.cost+" 脉 · 铭刻 "+p.levels[id]+"/2",a.desc+" 每层铭刻增强御器。",sealButton("bind:"+id,p.artifact===id?"已契合":"契合",p.artifact===id)+sealButton("temper:"+id,"铭刻 · "+items[a.mat].name+"×"+(p.levels[id]+1),p.levels[id]>=2||saved[a.mat]<p.levels[id]+1),p.artifact===id)).join("")+'</div>'+sealButton("repair","修复命器 · 雷灵晶×1（破损 "+saved.wear+"/3）",!saved.wear||!saved.ore);
+ if(tab==="relics")body='<p>局内按 C 御器。命器随神魂归来；破损达三层时共鸣暂闭，可用雷灵晶修复。</p><div class="leaf-cards">'+Object.entries(artifacts).map(([id,a])=>leafCard(a.glyph,a.name,a.cost+" 脉 · 铭刻 "+p.levels[id]+"/2",a.desc+" 每层铭刻增强御器。",sealButton("bind:"+id,p.artifact===id?"已契合":id==="astrolabe"&&!p.attunedStars?"契合 · 需浑天星仪":"契合",p.artifact===id||id==="astrolabe"&&!p.attunedStars&&!questItems("starDial"))+sealButton("temper:"+id,"铭刻 · "+items[a.mat].name+"×"+(p.levels[id]+1),id==="astrolabe"&&!p.attunedStars||p.levels[id]>=2||saved[a.mat]<p.levels[id]+1),p.artifact===id)).join("")+'</div>'+sealButton("repair","修复命器 · 雷灵晶×1（破损 "+saved.wear+"/3）",!saved.wear||!saved.ore);
  if(tab==="arms")body='<div class="leaf-cards">'+Object.entries(arms).map(([id,w])=>{
   const owned=p.forged.includes(id);return leafCard(w.glyph,w.name,"近战兵装 · "+w.cost+" 脉",w.desc,owned?sealButton("arm:"+id,p.arm===id?"已佩持":"佩持",p.arm===id):sealButton("forgeArm:"+id,"锻制 · "+items[w.mat].name+"×1、线圈×1",!saved[w.mat]||!saved.coil),p.arm===id)
  }).join("")+'</div>';
@@ -87,17 +89,17 @@ function cultAction(a){
  const inSkills=panelName==="skills"&&["learn","main","sub","remove"].includes(op)&&licensed();
  if(panelName!=="cultivation"&&!inSkills)return true;if(op==="tab"){if(id==="meridian")trainingPanel();else if(id==="manuals")martialFolio("manuals");else cultivationPanel(id);return true}
  let msg="";
- if(op==="learn"&&manuals[id]&&!p.known.includes(id)&&p.insight>0&&(manuals[id].book?saved[manuals[id].book]>0:saved.folio>=lessonCost(id))){if(manuals[id].book)saved[manuals[id].book]--;else saved.folio-=lessonCost(id);p.insight--;p.known.push(id);msg="经义已录入，可装配此功法。"}
+ if(op==="learn"&&manuals[id]&&!p.known.includes(id)&&p.insight>0&&(manuals[id].book?questItems(manuals[id].book)>0:saved.folio>=lessonCost(id))){if(manuals[id].book)handOverItem(manuals[id].book,1);else saved.folio-=lessonCost(id);p.insight--;p.known.push(id);msg="经义已录入，可装配此功法。"}
  if(op==="forgeArm"&&arms[id]?.mat&&!p.forged.includes(id)&&saved[arms[id].mat]&&saved.coil){saved[arms[id].mat]--;saved.coil--;p.forged.push(id);msg="兵装已锻成，可佩持。"}
  if(["main","sub","bind","remove","arm"].includes(op)){
-  const next={...p};if(op==="arm"&&p.forged.includes(id))next.arm=id;if(op==="bind"&&artifacts[id])next.artifact=id;
+  const next={...p};if(op==="arm"&&p.forged.includes(id))next.arm=id;if(op==="bind"&&artifacts[id]){if(id==="astrolabe"&&!p.attunedStars&&!questItems("starDial"))return true;next.artifact=id}
   if(op==="main"&&p.known.includes(id)){next.main=id;if(next.sub===id)next.sub=""}
   if(op==="sub"&&realm().slots>1&&p.known.includes(id)&&p.main!==id)next.sub=id;
   if(op==="remove")next.sub="";
   if(loadCost(next)>realm().load)msg="经脉承载不足，先卸下副功或改用低耗命器。";
-  else{Object.assign(p,next);msg="灵脉已接续。"}
+  else{if(next.artifact==="astrolabe"&&!p.attunedStars){handOverItem("starDial",1);next.attunedStars=true}Object.assign(p,next);msg="灵脉已接续。"}
  }
- if(op==="temper"&&artifacts[id]){const k=artifacts[id].mat,n=p.levels[id]+1;if(n<=2&&saved[k]>=n){saved[k]-=n;p.levels[id]++;msg="器纹已刻入。"}}
+ if(op==="temper"&&artifacts[id]&&(id!=="astrolabe"||p.attunedStars)){const k=artifacts[id].mat,n=p.levels[id]+1;if(n<=2&&saved[k]>=n){saved[k]-=n;p.levels[id]++;msg="器纹已刻入。"}}
  if(op==="repair"&&saved.wear&&saved.ore){saved.ore--;saved.wear=0;msg="命器灵纹已修复。"}
  if(op==="membrane"&&saved.hide){saved.hide--;p.stock.mist+=4;msg="蜕膜灵纹已拓印成四张雾符。"}
  if(op==="seal"&&seals[id])p.seal=id;

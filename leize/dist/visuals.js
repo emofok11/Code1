@@ -23,6 +23,7 @@ function heroPoseCell(action,p,now,alert){
   }
   return {image:standing,src:[step%8*256,((alert?2:0)+Math.floor(step/8))*256,256,256],height:humanArtHeight}
  }
+ if(!pictureReady(actorPoses)&&pictureReady(firstLight.get("hero")))return {image:firstLight.get("hero"),src:[0,0,256,256],height:humanArtHeight};
  const i=action==="idle"||action==="run"?4:heroFrame(action,p,now);
  return {image:displayPicture(actorPoses),src:[i%4*256,Math.floor(i/4)*256,256,256],height:humanArtHeight}
 }
@@ -66,7 +67,7 @@ function drawHero(p,size,alpha=1){
  if(!action&&run?.search)action="search";
  if(!action&&run?.channel)action="cast";
  if(!action)action=p.moving?"run":"idle";
- if(!displayPicture(actorPoses).naturalWidth&&!displayPicture(heroIdleArt).naturalWidth){sprite("player",p.x,p.y,size,p.face,0,alpha);return}
+ if(!displayPicture(actorPoses).naturalWidth&&!displayPicture(heroIdleArt).naturalWidth&&!pictureReady(firstLight.get("hero"))){sprite("player",p.x,p.y,size,p.face,0,alpha);return}
  const cell=heroPoseCell(action,p,time,!!run),scale=size/cell.height;
  ctx.save();ctx.translate(p.x,p.y);ellipse(0,-1,size*.25,size*.055,"#06150fac",true);
  ctx.scale(p.face,1);ctx.globalAlpha=alpha;ctx.imageSmoothingEnabled=true;

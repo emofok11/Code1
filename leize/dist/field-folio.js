@@ -113,8 +113,8 @@ function martialFolio(tab="moves",pick="",message=""){
    else if(sel.id==="breath")source="在青岚山门完成「借一盏山门灯」后，由迟砚传授。";
    else{
     const n=lessonCost(sel.id),cost=m.book?artName(m.book)+" ×1":"功法残页 ×"+n;
-    source=(m.book?"持专票挑战"+(sel.id==="stormbook"?"天鼓禁炉":"九尾镜宫")+"，首领有机会留下整卷。":"带回残页并安全撤离可积累研习所需的感悟。")+"研习需"+cost+"、感悟 ×1。";
-    if(!licensed())source+="筑基后可研习。";else if(!run)actions=sealButton("learn:"+sel.id,"研习此卷",p.insight<1||(m.book?!saved[m.book]:saved.folio<n));
+    source=(m.book?"持专票挑战"+(sel.id==="starbook"?"蚀月浮京":sel.id==="stormbook"?"天鼓禁炉":"九尾镜宫")+"，首领有机会留下整卷。":"带回残页并安全撤离可积累研习所需的感悟。")+"研习需"+cost+"、感悟 ×1。";
+    if(!licensed())source+="筑基后可研习。";else if(!run)actions=sealButton("learn:"+sel.id,"研习此卷",p.insight<1||(m.book?!questItems(m.book):saved.folio<n));
    }
   }
   const state=tab==="moves"&&run?skillReadiness(sel,run):null;

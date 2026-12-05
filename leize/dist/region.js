@@ -27,7 +27,8 @@ function firstPicture(image){
  smallPictures.set(image,small);return small
 }
 function pictureReady(img){return !!img?.naturalWidth&&img.complete}
-function displayPicture(image){return pictureReady(image)?image:smallPictures.get(image)||image}
+function displayPicture(image){const small=smallPictures.get(image),sample=firstLight.get(image?.dataset?.asset);
+ return pictureReady(image)?image:pictureReady(small)?small:pictureReady(sample)?sample:image}
 const roomArt={garden:picture("herb-garden.webp"),works:picture("machine-hall.webp"),home:picture("sanctum.webp")};
 const roomNames={court:"雷泽前庭",garden:"百草药圃",works:"荒废机造坊"};
 const point=(x,y)=>({x,y});
@@ -44,6 +45,7 @@ function boundsOf(poly){
 function inPoly(x,y,points){const b=boundsOf(points);if(x<b[0]||y<b[1]||x>b[2]||y>b[3])return false;
  let within=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const [a,b]=points[i],[c,d]=points[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)within=!within}return within}
 function onFloor(x,y,layout){
+ if(layout.sky)return layout.patches.some(p=>inPoly(x,y,p))&&!layout.blocks.some(p=>inPoly(x,y,p));
  return (inPoly(x,y,layout.edge)||(layout.walkways&&onWalkway(x,y,layout)))&&!layout.blocks.some(poly=>inPoly(x,y,poly))}
 function activeFloor(){
  if(mode==="city")return roomsCity[city.area];
@@ -51,8 +53,13 @@ function activeFloor(){
  return roomLayout[run?.room]||roomLayout.court
 }
 function clearLine(a,b,layout=activeFloor()){
+ if(layout.sky)return eclipseLine(a,b,layout);
   if(!onFloor(b.x,b.y,layout))return false;
   const dx=b.x-a.x,dy=b.y-a.y;
+  if(layout.walkways&&(!inPoly(a.x,a.y,layout.edge)||!inPoly(b.x,b.y,layout.edge))){
+   const steps=Math.ceil(Math.hypot(dx,dy)/12);
+   for(let i=1;i<steps;i++)if(!onFloor(a.x+dx*i/steps,a.y+dy*i/steps,layout))return false
+  }
   const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x),top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y);
   for(let k=-1;k<layout.blocks.length;k++){
    const poly=k<0?layout.edge:layout.blocks[k],box=boundsOf(poly);
@@ -72,9 +79,10 @@ function routeTo(start,end,layout=activeFloor()){
  if(!onFloor(end.x,end.y,layout))return [];
  let edges=navEdges.get(layout);if(!edges){edges=new Map();navEdges.set(layout,edges)}
  if(clearLine(start,end,layout))return [end];
- const step=30,cols=Math.ceil(1600/step)+1,rows=Math.ceil(900/step)+1;
- const key=(x,y)=>Math.round(y/step)*cols+Math.round(x/step);
- const pos=k=>point(k%cols*step,Math.floor(k/cols)*step);
+ const step=30,box=boundsOf(layout.edge),minX=Math.floor(Math.min(box[0],start.x,end.x)/step)*step-step,minY=Math.floor(Math.min(box[1],start.y,end.y)/step)*step-step;
+ const cols=Math.ceil((Math.max(box[2],start.x,end.x)-minX)/step)+2,rows=Math.ceil((Math.max(box[3],start.y,end.y)-minY)/step)+2;
+ const key=(x,y)=>Math.round((y-minY)/step)*cols+Math.round((x-minX)/step);
+ const pos=k=>point(minX+k%cols*step,minY+Math.floor(k/cols)*step);
  const root=key(start.x,start.y),open=[root],cost=new Map([[root,0]]),parent=new Map(),closed=new Set();
  for(let tries=0;open.length&&tries<2100;tries++){
   open.sort((a,b)=>cost.get(b)+dist(pos(b),end)-cost.get(a)-dist(pos(a),end));
@@ -86,7 +94,7 @@ function routeTo(start,end,layout=activeFloor()){
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    const nx=k%cols+dx,ny=Math.floor(k/cols)+dy;if(nx<0||nx>=cols||ny<0||ny>=rows)continue;
    const next=ny*cols+nx,q=pos(next);if(closed.has(next))continue;
-   const link=Math.min(k,next)*cols*rows+Math.max(k,next);let clear=k===root?clearLine(p,q,layout):edges.get(link);
+   const link=cols+","+minX+","+minY+","+Math.min(k,next)+","+Math.max(k,next);let clear=k===root?clearLine(p,q,layout):edges.get(link);
    if(clear===undefined){clear=clearLine(p,q,layout);edges.set(link,clear)}if(!clear)continue;
    const score=cost.get(k)+dist(p,q);if(score>=(cost.get(next)??Infinity))continue;
    parent.set(next,k);cost.set(next,score);open.push(next)
@@ -120,12 +128,17 @@ function buildRooms(){
 function enterRoom(id,from,boarding=false){
  const r=run;if(!r||!Object.hasOwn(r.rooms,id)||r.expedition&&(!boarding||id!==r.expedition||from!=="court")||Object.hasOwn(journeys,id)&&(!boarding||id!==r.expedition))return false;
  endSearch();r.room=id;r.target=null;const current=r.rooms[id];r.nodes=current.nodes;r.mobs=current.mobs;
- const entrance=surveyFields[id]?current.sites[0]:(id==="forest"||id==="shrine")?forestSpots.entry:id==="furnace"?{x:774,y:779}:current.sites.find(a=>a.to===from);if(entrance){r.p.x=entrance.x;r.p.y=entrance.y}
+ const entrance=id==="eclipse"?eclipseIslands[0]:surveyFields[id]?current.sites[0]:(id==="forest"||id==="shrine")?forestSpots.entry:id==="furnace"?{x:774,y:779}:current.sites.find(a=>a.to===from);if(entrance){r.p.x=entrance.x;r.p.y=entrance.y}
  r.goal=null;r.duel.swing=null;r.duel.trails=[];r.duel.impacts=[];r.slide=null;r.channel=null;r.duel.lure=null;r.duel.omens=[];for(const m of r.mobs)m.cast=null;r.hazards=[];r.fx=[];r.pop=[];r.inv=1.4;r.p.walk=0;r.p.moving=false;lastMapMode="";
  $("#mapSector").textContent=roomNames[id];$("#areaName").textContent=journeys[r.expedition]?.name||roomNames[id];updateHud();notify("已抵达"+roomNames[id])
 }
 function siteAction(a){
  const r=run;
+ if(a.type==="starWell"&&r.expedition==="eclipse"){
+  if(r.coreTapped){notify("星盘已暗，本次封境的星力已经耗尽");return true}
+  r.coreTapped=true;r.p.hp=Math.min(hpMax,r.p.hp+30);r.p.qi=Math.min(qiMax(),r.p.qi+45);beep(730,.27);
+  pop(r.p,"引星调息","#a9eedd");notify("星盘回响 · 恢复 30 气血、45 灵力");return true
+ }
  if(valleySite(a)||surveySite(a))return true;
  if(a.type==="container"){beginSearch(a);return true}
  endSearch();
@@ -143,8 +156,8 @@ function siteAction(a){
  if(a.type==="lift"&&!r.power){notify("先启动配电台 · 检修箱中常有熔断芯");return true}
  return false
 }
-function siteTitle(a){if(a?.type==="ropeDrum")return "旧涵绞盘 · 解除铜缆";if(a?.type==="riverBell")return saved.origin.phase?"断碑古祠 · 听铃拓印":"断碑古祠 · 练气后可听铃";if(a?.type==="relay"&&run?.power&&stage("tide2")==="active"&&!run.trace)return "抄录停机曲线";return a?.title||interactions[a?.type]||"互动"}
-function areaHint(){if(run.room==="northRidge")return "西坡 → 主哨 → 东崖，采齐风向后再撤回。";if(run.room==="southShoal")return "西埠可随时返航，深搜东阀可接通近岸归航灯。";if(run.room==="reedbank")return "西滩取桐浮，渡口鱼篓有食药，上游旧祠听铃。向西南的摆渡灯撤回。";
+function siteTitle(a){if(a?.type==="starWell")return run?.coreTapped?"中枢星盘 · 已耗尽":a.title;if(a?.type==="ropeDrum")return "旧涵绞盘 · 解除铜缆";if(a?.type==="riverBell")return saved.origin.phase?"断碑古祠 · 听铃拓印":"断碑古祠 · 练气后可听铃";if(a?.type==="relay"&&run?.power&&stage("tide2")==="active"&&!run.trace)return "抄录停机曲线";return a?.title||interactions[a?.type]||"互动"}
+function areaHint(){if(run.room==="eclipse")return "M 查看浮岛图 · 中枢星盘可调息一次，东台和南台可撤离";if(run.room==="northRidge")return "西坡 → 主哨 → 东崖，采齐风向后再撤回。";if(run.room==="southShoal")return "西埠可随时返航，深搜东阀可接通近岸归航灯。";if(run.room==="reedbank")return "西滩取桐浮，渡口鱼篓有食药，上游旧祠听铃。向西南的摆渡灯撤回。";
  if(run.room==="forest")return "西枫经匣有残页。北坛可照镜辨伪，青玉信标在东岸。";
  if(run.room==="garden"&&run.clue)return "药笺线索 · "+run.clue;
  if(run.room==="garden"){
@@ -174,6 +187,7 @@ let gardenRadarRoutes;
 function drawRadar(){
  const legend=document.querySelector(".mapfoot .diamond")?.parentElement;
  if(legend){const next=run?.expedition?"首领栖地":"渡劫台";if(legend.lastChild?.textContent!==next)legend.lastChild.textContent=next}
+ if(run?.expedition==="eclipse"){eclipseChart(rg,340,156,run,false);return}
  if(run?.expedition){paintExpeditionChart(rg,340,156,run,false);return}
  const layout=run?activeFloor():roomLayout[approach]||roomLayout.court;const edge=layout.edge;
  const xs=edge.map(p=>p[0]),ys=edge.map(p=>p[1]),xmin=Math.min(...xs)-30,ymin=Math.min(...ys)-28;

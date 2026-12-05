@@ -59,7 +59,7 @@ function stageHud(){
   for(const m of r.mobs)if(m.hp){if(m.cast)showCast(m.cast);
    if(m===r.target||m.hp<m.max||dist(m,p)<128){const a=projectDiorama(m.x,m.y,actorSize(m)+7);
     if(a[2]>8){ctx.fillStyle="#202633";ctx.fillRect(a[0]-19,a[1],38,4);ctx.fillStyle="#ecac75";ctx.fillRect(a[0]-19,a[1],38*m.hp/m.max,3)}
-    if(m===r.target){circleWorld(m,26,16,"#ffc979");screenLabel(m,actorSize(m)+15,"锁定 · "+(m.innerDemon?"潮镜心魔":wildlife[m.kind]),"#ffd589",4)}}
+    if(m===r.target){circleWorld(m,26,16,"#ffc979");screenLabel(m,actorSize(m)+15,"锁定 · "+(m.title||(m.innerDemon?"潮镜心魔":wildlife[m.kind])),"#ffd589",4)}}
   }
   for(const a of r.duel.omens)showCast(a);paintTechniques(true);for(const m of r.mobs)if(m.bite)circleWorld(m,39,24,"#f8c384");
   for(const h of r.hazards)circleWorld(h,h.size,h.size*.61,"#ffa07d","#fb805647");

@@ -1,14 +1,14 @@
 "use strict";
 
-const railMapStops={furnaceRail:"furnace",mirrorRail:"shrine"};
+const railMapStops={furnaceRail:"furnace",mirrorRail:"shrine",eclipseRail:"eclipse"};
 for(const [id,rail] of Object.entries(railMapStops)){
  const j=journeys[rail];
- atlasRegions.world[id]=[...(rail==="furnace"?[44,27]:[84,35]),j.name,"封境 · 专列",j.boss+"盘踞于此。请从云川站厅持"+items[j.ticket].name+"验票登车。","专列","board"];
+ atlasRegions.world[id]=[...(rail==="eclipse"?[63,12]:rail==="furnace"?[44,27]:[84,35]),j.name,"封境 · 专列",j.boss+"盘踞于此。请从云川站厅持"+items[j.ticket].name+"验票登车。","专列","board"];
 }
 let atlasPage="world",atlasPick="",atlasZoom=1;
 let mapResize=null;
 function atlasLocation(){
- if(run?.expedition)return run.expedition==="furnace"?"furnaceRail":"mirrorRail";
+ if(run?.expedition)return run.expedition==="eclipse"?"eclipseRail":run.expedition==="furnace"?"furnaceRail":"mirrorRail";
  if(run)return ({northRidge:"north",southShoal:"sea",reedbank:"reedbank",forest:"grove"})[run.room]||"marsh";
  if(mode==="city"&&["hill","village","cottage"].includes(city.area))return city.area;
  return "capital";
@@ -16,6 +16,7 @@ function atlasLocation(){
 function localPin(id){return Object.hasOwn(atlasRegions.valley,id)}
 function mapPresent(){const place=atlasLocation();return atlasPage==="world"&&localPin(place)?"valley":place}
 function atlasAccess(id){
+ if(id==="eclipseRail"&&(!licensed()||saved.rank<1))return "金丹后开放";
  if(["deep","summit","under"].includes(id))return "未勘探";
  if(id==="shrine"&&!saved.origin.phase)return "练气后听铃";
  if(["capital","pass","marsh","grove","north","furnaceRail","mirrorRail"].includes(id)&&!licensed())return "筑基后开放";
@@ -31,7 +32,7 @@ function atlasDetail(){
  else if(!lock&&mode==="city"&&locationIndex[d[6]]&&!(here&&atlasPick==="capital"))route=btn("guide:"+d[6],rail?"寻路至专列站台":"寻路至"+locationIndex[d[6]].spot.title);
  if(run)route+=btn("map","查看战区路线");
  const sceneArt=atlasPage==="valley"?({village:cityArt.village,hill:cityArt.hill,bazaar:cityArt.hill,pass:cityArt.hill,cottage:cityArt.cottage,reedbank:roomArt.reedbank,shrine:roomArt.reedbank})[atlasPick]:null;
- return (sceneArt?'<img class="valley-study" alt="'+d[2]+'原画" src="'+artSource(sceneArt.dataset.asset)+'">':"")+stamp(d[3])+'<h3>'+d[2]+'</h3><div class="map-state">'+(here?'◆ 当前位置　':'')+access+'</div><p>'+d[4]+'</p>'+(rail?'<p>专票 '+saved[rail.ticket]+' 张　·　票价 '+rail.cost+' 灵铢</p>':'')+route;
+ return (sceneArt?'<img class="valley-study" alt="'+d[2]+'原画" src="'+artSource(sceneArt.dataset.asset)+'">':"")+stamp(d[3])+'<h3>'+d[2]+'</h3><div class="map-state">'+(here?'◆ 当前位置　':'')+access+'</div><p>'+d[4]+'</p>'+(rail?.rank?'<p>星枢合符 ×'+questItems(rail.ticket)+' · 由禁炉或镜宫首领掉落</p>':rail?'<p>专票 '+questItems(rail.ticket)+' 张　·　票价 '+rail.cost+' 灵铢</p>':'')+route;
 }
 function atlasFolio(id="world"){
  const pos=atlasLocation();

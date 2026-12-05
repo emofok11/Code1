@@ -97,12 +97,12 @@ function start(expedition=""){
  if(run)return;
  previousFieldProgress="";const origin=mode==="city"?city.area:null;
  const entry=expedition||(mode==="den"?"court":approach),j=Object.hasOwn(journeys,expedition)?journeys[expedition]:null;
- if(expedition&&(!j||!licensed()||panelName!=="fixture"||!atCounter("board")||!saved[j.ticket]||!railService().boarding))return;
+ if(expedition&&(!j||!licensed()||panelName!=="fixture"||!atCounter("board")||!canBoard(j)||!railService().boarding))return;
  if(!expedition&&(Object.hasOwn(journeys,entry)||!Object.hasOwn(roomLayout,entry)))return;
  if(!licensed()&&entry!=="reedbank"){notify("须先取得山门通行灯");return}
  if(entry==="southShoal"&&stage("snowSound")!=="done"){notify("先向白泠交付北原风标记录，陆栖才能复航。");return}
  if(mode==="den"&&!stationBuilt("depart")){foundationPanel("depart");return}
- if(j)saved[j.ticket]--;closePanel();const extra=Math.min(3,saved.meds);run={p:{x:478,y:746,heading:1.40,hp:hpMax,qi:qiMax(),face:1,walk:0},time:300,room:"court",power:false,bag:emptyBag(),pieces:[],charm:null,fieldPack:0,meds:2+extra+Number(stage("clinic2")==="done"),trial:j?false:saved.trial,clock:0,kills:0,fire:0,skill:0,dash:0,guard:0,hidden:0,inv:1.8,goal:null,channel:null,rite:null,hazards:[],fx:[],pop:[],noise:0,storm:7,bossDown:false,harvested:0,flash:0,
+ if(j)handOverItem(j.ticket,1);closePanel();const extra=Math.min(3,saved.meds);run={p:{x:478,y:746,heading:1.40,hp:hpMax,qi:qiMax(),face:1,walk:0},time:300,room:"court",power:false,bag:emptyBag(),pieces:[],charm:null,fieldPack:0,meds:2+extra+Number(stage("clinic2")==="done"),trial:j?false:saved.trial,clock:0,kills:0,fire:0,skill:0,dash:0,guard:0,hidden:0,inv:1.8,goal:null,channel:null,rite:null,hazards:[],fx:[],pop:[],noise:0,storm:7,bossDown:false,harvested:0,flash:0,
  rooms:buildRooms(),mobs:[],nodes:[],search:null};
  if(entry==="reedbank"){run.returnArea="village";run.p.x=388;run.p.y=687}if(j)prepareExpedition(run,expedition);startPractice(run,entry);run.returnArea=entry==="reedbank"?"village":j?"station":entry==="garden"||entry==="forest"?"eastWard":"southWard";
  run.returnArea=origin||run.returnArea;run.pieces=saved.kit.carry;saved.kit.carry=[];for(const p of run.pieces)run.bag[p.id]+=p.qty;
@@ -118,9 +118,9 @@ function finish(success,reason,walkingHome=false){
  if(walkingHome){notify(reason);return}
  const safeReport=caseGrid()?(saved.kit.secure.map(p=>items[p.id].name+" ×"+p.qty).join("、")||"空匣"):"";
  const gearReport=[r.charm?"避雷护符":"",r.fieldPack?packTypes[r.fieldPack].name:""].filter(Boolean).join("、");
- openPanel("result",success?"EXTRACTION / 行动结算":"SIGNAL LOST / 行动结算",'<h2>'+(success?"成功撤离":"神识回归")+'</h2><p>'+reason+'</p><div class="stock">'+(owned(r.bag).map(k=>'<span>'+names[k]+' <b>'+(success?"+":"−")+r.bag[k]+'</b></span>').join("")||"未携带物资")+'</div>'+(safeReport?'<p>藏契匣留存 · '+safeReport+'</p>':"")+(r.newWitness?'<p>发现隐藏见证 · '+r.newWitness+'</p>':'')+(gearReport?'<p>'+(success?"随身装备已带回 · ":"随身装备遗落 · ")+gearReport+'</p>':"")+'<div class="resultstat">'+(success?"神魂感悟 +"+raidInsight(r)+"　":"")+'击退 '+r.kills+' 个目标　 搜索 '+r.harvested+' 处　 坚持 '+Math.floor(300-r.time)+' 秒</div><p>'+(!licensed()?(success?"物资已带回。带着行囊去找委托人即可交付，剩余物资可留在老屋木箱。":"摆渡人带你回了村，浅滩的货物遗失了。"):success?"物资已带回行囊，可直接向委托人交付。按 B 整理其余物品。":"随身物资遗落在禁区。道伤与剑匣破损可在洞府恢复。")+'</p><div class="modalactions"><button class="primary" data-act="close">继续行走</button>'+btn("safeBag","整理行囊与藏契匣")+(licensed()?btn("forge",saved.estate.owned?"前往洞府":"查看洞籍"):"")+'</div>')
+ openPanel("result",success?"EXTRACTION / 行动结算":"SIGNAL LOST / 行动结算",'<h2>'+(success?"成功撤离":"神识回归")+'</h2><p>'+reason+'</p><div class="stock">'+(owned(r.bag).map(k=>'<span>'+names[k]+' <b>'+(success?"+":"−")+r.bag[k]+'</b></span>').join("")||"未携带物资")+'</div>'+(safeReport?'<p>藏契匣留存 · '+safeReport+'</p>':"")+(r.newWitness?'<p>发现隐藏见证 · '+r.newWitness+'</p>':'')+(gearReport?'<p>'+(success?"随身装备已带回 · ":"随身装备遗落 · ")+gearReport+'</p>':"")+'<div class="resultstat">'+(success?"神魂感悟 +"+raidInsight(r)+"　":"")+'击退 '+r.kills+' 个目标　 搜索 '+r.harvested+' 处　 坚持 '+Math.floor(r.clock)+' 秒</div><p>'+(!licensed()?(success?"物资已带回。带着行囊去找委托人即可交付，剩余物资可留在老屋木箱。":"摆渡人带你回了村，浅滩的货物遗失了。"):success?"物资已带回行囊，可直接向委托人交付。按 B 整理其余物品。":"随身物资遗落在禁区。道伤与剑匣破损可在洞府恢复。")+'</p><div class="modalactions"><button class="primary" data-act="close">继续行走</button>'+btn("safeBag","整理行囊与藏契匣")+(licensed()?btn("forge",saved.estate.owned?"前往洞府":"查看洞籍"):"")+'</div>')
 }
-function getTargets(m){const r=run;if(m.innerDemon)return [r.p];if(r.duel.lure&&dist(m,r.duel.lure)<280)return [r.duel.lure];if(m.kind==="rival")return [...r.mobs.filter(a=>a!==m&&a.hp>0&&a.kind!=="rival"),...(r.hidden>0?[]:[r.p])];return [...(r.hidden>0?[]:[r.p]),...r.mobs.filter(a=>a.kind==="rival"&&a.hp>0)]}
+function getTargets(m){const r=run;if(m.innerDemon||m.lord)return [r.p];if(r.duel.lure&&dist(m,r.duel.lure)<280)return [r.duel.lure];if(m.kind==="rival")return [...r.mobs.filter(a=>a!==m&&a.hp>0&&a.kind!=="rival"),...(r.hidden>0?[]:[r.p])];return [...(r.hidden>0?[]:[r.p]),...r.mobs.filter(a=>a.kind==="rival"&&a.hp>0)]}
 function fx(a,b,color){run.fx.push({x:a.x,y:a.y-20,tx:b.x,ty:b.y-19,color,life:.18})}
 function pop(a,msg,color){
  const last=run.pop.filter(v=>Math.abs(v.x-a.x)<48&&v.t>.55);if(last.length>=3)last[0].t=Math.min(last[0].t,.25);
@@ -128,7 +128,7 @@ function pop(a,msg,color){
 }
 function hit(m,amount,player=true){
  if(m.hp<=0||m.innerDemon&&!player)return;if(player&&isGreatBeast(m))m.alertUntil=run.clock+7;m.hp=Math.max(0,m.hp-amount);m.flash=.22;impactFeedback(m);if(player)pop(m,"−"+amount,"#fff3c3");
- if(!m.hp){if(player&&!m.innerDemon&&m.kind!=="echofox"){run.kills++;roadKills(run,m)}if(m.innerDemon)return;if(run.room==="reedbank"){run.nodes.push(riverCorpse(m));return}if(wildLoot(m))return;if(m.kind==="bull"){run.bossDown=true;saved.bosses++;save();const corpse=createContainer("bull",m.x,m.y,run.expedition||Math.random()<.55?["bone","core"]:["bone"]);run.nodes.push(corpse);notify("夔牛已倒下 · 靠近遗骸搜取灵材");rareBossDrop(run,corpse)}else run.nodes.push(createContainer(m.kind==="rival"?"rival":"beast",m.x,m.y))}
+ if(!m.hp){if(player&&!m.innerDemon&&m.kind!=="echofox"){run.kills++;roadKills(run,m)}if(m.innerDemon)return;if(m.lord){eclipseDefeat(m);return}if(run.room==="reedbank"){run.nodes.push(riverCorpse(m));return}if(wildLoot(m))return;if(m.kind==="bull"){run.bossDown=true;saved.bosses++;save();const corpse=createContainer("bull",m.x,m.y,run.expedition||Math.random()<.55?["bone","core"]:["bone"]);run.nodes.push(corpse);notify("夔牛已倒下 · 靠近遗骸搜取灵材");rareBossDrop(run,corpse)}else run.nodes.push(createContainer(m.kind==="rival"?"rival":"beast",m.x,m.y))}
 }
 function hurt(n,source=null){const r=run;if(!r.p.hp||r.inv>0||r.guard>0)return;n=blockDamage(n,source);if(!n)return;if(panelName==="fishing"){closePanel();notify("溪兽惊动了鱼群，你收起竹竿。")}n=Math.max(1,n-(r.charm?3:0)-kitArmor[saved.kit.armor].def);r.p.hp=clamp(r.p.hp-n,0,100);r.flash=.35;r.duel.swing=null;endSearch();pose(r.p,"hurt",r.p.hp ? .24 : .84);pop(r.p,"−"+n,"#ffac97");impactFeedback(r.p,true);
  if(!r.p.hp){r.defeatAt=r.clock+.82;r.goal=null;r.slide=null;r.channel=null;r.p.moving=false;resetInput();updateHud()}}
@@ -192,14 +192,15 @@ function update(dt,searchDelta=dt){
    if(m.kind==="hound"){m.bite={t:.29,target:a,reach};continue}
    {fx(m,a,m.kind==="rival"?"#f4a378":"#ffd498");if(a===p){hurt(m.kind==="rival"?9:7,m);if(!run)return}else if(a!==r.duel.lure)hit(a,m.kind==="rival"?8:5,false)}}
  }
- for(const h of r.hazards){h.t-=dt;if(h.t<=0&&!h.struck){h.struck=true;if(groundDistance(p,h)<h.size){hurt(h.damage);if(!run)return}for(const m of r.mobs)if(m.hp&&m.kind!=="bull"&&groundDistance(m,h)<h.size)hit(m,30,false)}}
+ for(const h of r.hazards){h.t-=dt;if(h.t<=0&&!h.struck){h.struck=true;if(groundDistance(p,h)<h.size){hurt(h.damage);if(!run)return}for(const m of r.mobs)if(m.hp&&!m.lord&&m.kind!=="bull"&&groundDistance(m,h)<h.size)hit(m,30,false)}}
  r.hazards=r.hazards.filter(h=>h.t>-.35);r.fx=r.fx.filter(f=>(f.life-=dt)>0);r.pop=r.pop.filter(f=>(f.t-=dt)>0);
  if(r.clock-lastHudTime>.10||lastHudTime>r.clock){updateHud();lastHudTime=r.clock}
 }
 function updateHud(){if(!run)return;combatHud();const r=run,p=r.p,near=nearby();updateVitals(r);
  $("#pressure").textContent=pressure();$("#risk").textContent=pressure()>24?"追猎活跃":"信号微弱";$("#bagCount").textContent=bagWeight()+"/"+capacity();$("#medCount").textContent=r.meds;$("#clock").textContent=String(Math.floor(r.time/60)).padStart(2,"0")+":"+String(Math.floor(r.time%60)).padStart(2,"0");
  $("#objective").textContent=r.rite?(r.rite.t<=0?"击破阵中心魔":"渡劫 · "+Math.ceil(r.rite.t)+" 秒"):r.room==="northRidge"?"顺读三座风标 · "+(r.windStep||0)+"/3":r.room==="southShoal"?(r.valveLog?"沿归航灯撤回":"校正东滩旧阀"):r.room==="reedbank"?reedObjective(r):r.advanced?"在北镜树坛守阵结婴":r.room==="forest"?(r.foxDown?"携晶体向东岸撤离":"寻枫下经匣，辨镜林真形"):r.trial?"前往前庭渡劫台":r.bag.core?"携妖丹撤离":r.room==="works"?(r.power?"从货梯撤离":"搜密库，启动货梯"):r.room==="garden"?"寻找药材与监造库钥":"搜索补给，选择进区路线";
- if(r.expedition)$("#objective").textContent=journeys[r.expedition].name+" · "+(r.foxDown||r.bossDown?"搜取遗骸，安全撤离":"寻猎封境大妖");
+ if(r.expedition==="eclipse"){$("#objective").textContent=eclipseObjective(r);$("#mapSector").textContent=eclipseLocation(r.p)}
+ else if(r.expedition)$("#objective").textContent=journeys[r.expedition].name+" · "+(r.foxDown||r.bossDown?"搜取遗骸，安全撤离":"寻猎封境大妖");
  observeFieldProgress(r,$("#objective").textContent);
  $("#context").textContent=r.channel?siteTitle(r.channel.a)+"中…":r.search?"蹲姿搜检 · 拖动整理，F 或移动起身":near?"F · "+siteTitle(near):areaHint()
 }
@@ -211,7 +212,7 @@ function camera(){
 
  const o=valleyViewOrigin(run?.room||(mode==="city"?city.area:""));
  if(o&&actor){view={s,x:clamp((actor.x+o[0])*s-width*.5,-800*s,3200*s-width)-o[0]*s,y:clamp((actor.y+o[1])*s-height*.55,-800*s,1400*s-height)-o[1]*s,w:width,h:height};return}
- if(actor&&postRoads[run?.room||city?.area]){view={s,x:actor.x*s-width*.5,y:actor.y*s-height*.55,w:width,h:height};return}
+ if(actor&&(run?.room==="eclipse"||postRoads[run?.room||city?.area])){view={s,x:actor.x*s-width*.5,y:actor.y*s-height*.55,w:width,h:height};return}
  const maxX=W*s-width,maxY=H*s-height;
  view={s,x:actor?clamp(actor.x*s-width*.5,0,maxX):maxX*.56,y:actor?clamp(actor.y*s-height*.55,0,maxY):maxY*.5,w:width,h:height}
 }
@@ -239,7 +240,7 @@ function drawRaid(){
  if(!spatial3D){const objs=[...r.nodes.map(a=>({...a,role:"node"})),...r.mobs.filter(a=>a.hp>0),{...p,kind:"player"}].sort((a,b)=>a.y-b.y);
  for(const a of objs){ctx.save();if(r.room==="reedbank")ctx.translate(0,-bridgeRise(a.x+818,a.y-123));const z=1;if(a.role==="node"){drawChest(a)}
  else if(a.kind==="player"){ring(a,"#b5ffdc",14);if(r.guard||r.hidden||r.inv>.1)ellipse(a.x,a.y-22,22,29,r.guard?"#f5df9b":"#93e9c5");drawHero(a,64,r.defeatAt!=null?defeatOpacity(r):r.hidden?.45:1);ctx.fillStyle="#b8ffcc";ctx.beginPath();ctx.moveTo(a.x-4,a.y-67);ctx.lineTo(a.x+4,a.y-67);ctx.lineTo(a.x,a.y-63);ctx.fill()}
- else{const big=isGreatBeast(a),echo=a.kind==="echofox",size=({fox:108,echofox:108,bull:118,stalker:47,grazer:39,rival:55}[a.kind]||31)*z;
+ else{const big=isGreatBeast(a),echo=a.kind==="echofox",size=a.lord?actorSize(a):({fox:108,echofox:108,bull:118,stalker:47,grazer:39,rival:55}[a.kind]||31)*z;
  const lift=a.air?Math.sin(Math.min(1,a.air/1.1)*Math.PI)*34:0;if(lift)ellipse(a.x,a.y,15,4,"#10201788",true);
  const fr=worldSprite({kind:a.kind,size,raw:a,heading:facing(a),moving:true},time);
  if(fr){ctx.save();ctx.translate(a.x,a.y-lift);ctx.scale(fr.flip?-1:1,1);ctx.globalAlpha=fr.opacity;ctx.drawImage(fr.image,...fr.src,-fr.width*fr.foot[0]/fr.src[2],-fr.height*fr.foot[1]/fr.src[3],fr.width,fr.height);ctx.restore()}
@@ -303,7 +304,7 @@ function paintValley(g,left,top){
 const loadingLayer=$("#sceneLoading"),loadingText=$("#sceneLoadingText"),retryArtButton=loadingLayer.querySelector("button");
 let sceneArtBusy=true,artWaitSince=performance.now(),artArea="",pendingSceneArt=[];
 const detailRequests=new Map(),artFailures=new WeakMap();
-let stalledPreviewFallback=null;
+
 function retryFailedArt(img,priority,now){
  if(!img.hasAttribute("src")||pictureReady(img)||navigator.onLine===false)return false;
  if(!img.complete)return false;
@@ -324,40 +325,26 @@ function loadSceneDetails(images,now){
   detailRequests.set(img,now)
  }
 }
+let nextArtScan=0;
 function sceneArtReady(environment,scene,residents){
- const now=performance.now(),required=new Set([run?heroAlertArt:heroIdleArt,heroWalkArt,actorPoses]);
- for(const s of residents)required.add(residentBaseSheet(s));
- for(const img of environment)if(img instanceof HTMLImageElement)required.add(img);
- if(run)for(const m of run.mobs)if(m.hp>0&&!m.innerDemon)required.add(picture("unit-"+(m.kind==="echofox"?"fox":m.kind)+".png"));
- pendingSceneArt=[];
- if(artArea!==scene){artWaitSince=now;artArea=scene}
- if(stalledPreviewFallback?.complete)stalledPreviewFallback=null;
- for(const img of required){
-  if(!(img instanceof HTMLImageElement)||pictureReady(img))continue;
-  const small=firstPicture(img);loadPicture(small,"high");retryFailedArt(small,"high",now);
-  if(pictureReady(small))continue;
-  // Only one silent preview may start a competing download. Never interrupt a transfer.
-  if(small!==img){
-   if(small.complete){loadPicture(img,"high");retryFailedArt(img,"high",now)}
-   else if(!stalledPreviewFallback&&!small.naturalWidth&&!img.hasAttribute("src")&&now-(artRequestTime.get(small)??now)>30000){
-    stalledPreviewFallback=img;loadPicture(img,"low")
-   }
-  }
-  pendingSceneArt.push(img)
- }
- if(!pendingSceneArt.length){
-  if(sceneArtBusy){sceneArtBusy=false;loadingLayer.hidden=true}
-  for(const s of residents)required.add(residentMotionSheet(s));
-  if(residents.some(s=>s.local?.waitRow!=null))required.add(stationWaitArt);
-  loadSceneDetails(new Set([run?heroAlertEnd:heroRestEnd,...required]),now);return true
- }
- if(!sceneArtBusy){resetInput();artWaitSince=performance.now()}
- sceneArtBusy=true;loadingLayer.hidden=false;
- const missing=pendingSceneArt.some(img=>firstPicture(img).complete&&img.hasAttribute("src")&&img.complete);
- const message=missing?"部分场景美术未能载入":("正在载入"+(roomsCity[scene]?.name||roomNames[scene]||"场景")+" · 还需 "+pendingSceneArt.length+" 张贴图");
- if(loadingText.textContent!==message)loadingText.textContent=message;
- retryArtButton.hidden=!missing&&performance.now()-artWaitSince<=12000;
- return false
+ const now=performance.now(),hero=run?heroAlertArt:heroIdleArt,focus=run?.p||city?.p;
+ if(scene===artArea&&!sceneArtBusy&&now<nextArtScan)return true;
+ nextArtScan=now+140;
+ const near=s=>!focus||dist(focus,s)<520;
+ const critical=[...environment,...residents.filter(near).map(residentBaseSheet),hero,heroWalkArt].filter(i=>i instanceof HTMLImageElement);
+ const units=run?run.mobs.filter(m=>m.hp&&!m.innerDemon&&near(m)).map(m=>m.lord?lordPortrait(m):picture("unit-"+(m.kind==="echofox"?"fox":m.kind)+".png")):[];
+ const required=[...new Set([...critical,...units,actorPoses])];
+ if(artArea!==scene){artArea=scene;artWaitSince=now}
+ // Request nearby previews first. Large transfers start only after their preview is available.
+ pendingSceneArt=required.filter(img=>!pictureReady(img));
+ const previews=required.map(firstPicture);
+ loadSceneDetails(previews,now);
+ const ready=pictureReady(firstLight.get("hero"))||pictureReady(hero)||pictureReady(actorPoses);
+ sceneArtBusy=!ready;loadingLayer.hidden=ready;
+ if(!ready){loadingText.textContent="正在准备角色";retryArtButton.hidden=now-artWaitSince<5000;return false}
+ const upgrades=required.filter((img,i)=>img!==previews[i]&&(pictureReady(previews[i])||previews[i].complete));
+ loadSceneDetails([...upgrades,...residents.filter(near).map(residentMotionSheet),run?heroAlertEnd:heroRestEnd,...(scene==="station"?[stationWaitArt]:[])],now);
+ return true
 }
 function retrySceneArt(){
  artWaitSince=performance.now();
@@ -376,8 +363,8 @@ function drawPaintedScene(){
  if(postRoads[area]&&displayPicture(valleyPlate).naturalWidth){
   const [ox,oy]=postRoads[area].origin;ctx.drawImage(displayPicture(valleyPlate),-800-ox,-800-oy,4000,2200)
  }
- if(image===valleyPlate)paintValley(ctx,-800-origin[0],-800-origin[1]);else paintBackdrop(ctx,image);
- if(depthOfField&&displayPicture(image).naturalWidth)drawBackdropFocus(image);
+ if(area==="eclipse")eclipseGround2D(ctx);else if(image===valleyPlate)paintValley(ctx,-800-origin[0],-800-origin[1]);else paintBackdrop(ctx,image);
+ if(area!=="eclipse"&&depthOfField&&displayPicture(image).naturalWidth)drawBackdropFocus(image);
  if(area!=="cottage"&&(origin||postRoads[area]))paintPostLanes(ctx,area);
  if(mode==="city"&&(city.area==="station"||city.area==="street"))paintRailTraffic(ctx,city.area,time);
  if(run)drawRaid();else if(mode==="city")drawCity();else if(mode==="den")drawDen();

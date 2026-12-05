@@ -1,5 +1,6 @@
 "use strict";
 const journeys={
+ eclipse:{name:"蚀月浮京",base:"eclipse",ticket:"astralPass",rank:1,cost:null,drop:"eclipseCodex",boss:"蚀月司天君",rate:.32},
  furnace:{name:"天鼓禁炉",base:"works",ticket:"furnacePass",cost:60,drop:"thunderCodex",boss:"夔牛·炉心种",rate:.22},
  shrine:{name:"九尾镜宫",base:"forest",ticket:"shrinePass",cost:80,drop:"mirrorCodex",boss:"九尾·镜主",rate:.18}
 };
@@ -14,9 +15,10 @@ const lore={
  thunderCodex:"禁炉主将遗下的完整手书，末页记着使雷鼓倒鸣的破阵式。",mirrorCodex:"九尾镜主用反字刻成的整卷秘经，须凭修士的神识反向解读。"
 };
 function itemLore(id){return lore[id]||items[id].use}
+function canBoard(j){return licensed()&&saved.rank>=(j.rank||0)&&questItems(j.ticket)>0}
 function stationTickets(msg=""){
  const rail=railService();
- return '<h3>封境专列</h3><p id="railStatus">'+railMessage(rail)+'</p><p>在此购票，车门开启后验票登车。普通野外从南关或东堤步行可达。</p>'+Object.entries(journeys).map(([id,j])=>'<article class="rail-run"><div><b>'+j.name+'</b><small>'+j.boss+' · 极品整本掉率 '+Math.round(j.rate*100)+'%</small></div><p>'+items[j.ticket].name+' ×'+saved[j.ticket]+'　灵铢 '+saved.coins+'</p>'+btn("ticket:"+id,"购票 · "+j.cost+" 铢",saved.coins<j.cost)+btn("special:"+id,"验票登车",!saved[j.ticket]||!rail.boarding)+'</article>').join("")+(msg?'<p>'+msg+'</p>':'')
+ return '<h3>封境专列</h3><p id="railStatus">'+railMessage(rail)+'</p><p>在此购票，车门开启后验票登车。普通野外从南关或东堤步行可达。</p>'+Object.entries(journeys).map(([id,j])=>'<article class="rail-run"><div><b>'+j.name+'</b><small>'+(id==="eclipse"?"金丹 · 破三印可入天阙。禁炉和镜宫首领各有 45% 机会掉落合符。":j.boss+' · 极品整本掉率 '+Math.round(j.rate*100)+'%')+'</small></div><p>'+items[j.ticket].name+' ×'+questItems(j.ticket)+'　灵铢 '+saved.coins+'</p>'+(j.cost==null?"":btn("ticket:"+id,"购票 · "+j.cost+" 铢",saved.coins<j.cost))+btn("special:"+id,"验票登车",!canBoard(j)||!rail.boarding)+'</article>').join("")+(msg?'<p>'+msg+'</p>':'')
 }
 function railMessage(rail){return "一号站台 · "+rail.status+(rail.boarding?"":"（"+rail.wait+" 秒后可登车）")}
 function refreshRailBoard(){
@@ -24,7 +26,7 @@ function refreshRailBoard(){
  const rail=railService(),text=railMessage(rail);if(status.textContent===text)return;
  status.textContent=text;
  for(const button of panel.querySelectorAll('[data-act^="special:"]')){
-  const j=journeys[button.dataset.act.split(":")[1]];button.disabled=!saved[j.ticket]||!rail.boarding
+  const j=journeys[button.dataset.act.split(":")[1]];button.disabled=!canBoard(j)||!rail.boarding
  }
 }
 const sanctuaryPlan={
@@ -32,6 +34,7 @@ const sanctuaryPlan={
  shrine:{x:824,y:434,radius:100,pillars:[[782,376],[866,376]]}
 };
 function prepareExpedition(r,id){
+ if(id==="eclipse"){makeEclipseRoom(r);return}
  const j=journeys[id],room=r.rooms[j.base];r.expedition=id;r.rooms={[id]:room,court:r.rooms.court};
  const base=roomLayout[j.base],plan=sanctuaryPlan[id];
  const footprints=plan.pillars.map(([x,y])=>[[x-13,y-8],[x+13,y-8],[x+13,y+8],[x-13,y+8]]);
@@ -43,13 +46,13 @@ function prepareExpedition(r,id){
  for(const m of room.mobs)if(isGreatBeast(m)){m.hp=m.max=Math.round(m.max*1.28);m.elite=true}
 }
 function rareBossDrop(r,node){
- const j=journeys[r.expedition];if(!j)return;if(saved.rank>0&&Math.random()<.12)node.slots.push(newPiece("rootPearl"));if(Math.random()>=j.rate)return;
+ const j=journeys[r.expedition];if(!j)return;if(["furnace","shrine"].includes(r.expedition)&&Math.random()<.45)node.slots.push(newPiece("astralPass"));if(saved.rank>0&&Math.random()<.12)node.slots.push(newPiece("rootPearl"));if(Math.random()>=j.rate)return;
  node.slots.push(newPiece(j.drop));node.title+=" · 宝光";notify("妖魄散去，遗骸里涌出一缕金色书光")
 }
 function buyOrBoard(op,id){
  const j=journeys[id];if(!j||mode!=="city"||panelName!=="fixture"||!atCounter("board"))return;
- if(op==="ticket"&&saved.coins>=j.cost){saved.coins-=j.cost;saved[j.ticket]++;save();fixture("board","已领"+items[j.ticket].name);return}
- if(op==="special"&&saved[j.ticket]>0){if(railService().boarding)start(id);else refreshRailBoard()}
+ if(op==="ticket"&&j.cost!=null&&saved.coins>=j.cost){saved.coins-=j.cost;saved[j.ticket]++;save();fixture("board","已领"+items[j.ticket].name);return}
+ if(op==="special"&&canBoard(j)){if(railService().boarding)start(id);else refreshRailBoard()}
 }
 function nextCityDoor(area,dest){
  const seen=new Set([area]),queue=[{id:area,first:null}];

@@ -619,7 +619,7 @@ const fieldMesh = (() => {
   }
   return true;
  }
- return {build,sanctuarySet,herb,crystal,ring,inlay,lantern,drum,furnace,mirrors,yardCrate};
+ return {build,sanctuarySet,gable,herb,crystal,ring,inlay,lantern,drum,furnace,mirrors,yardCrate};
 })();
 
 function buildFieldModels(scene,layout,m){return fieldMesh.build(scene,layout,m)}
