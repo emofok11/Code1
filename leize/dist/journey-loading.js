@@ -6,6 +6,8 @@ const journeyLoading=(()=>{
  const percent=layer.querySelector(".load-percent"),capacity=layer.querySelector(".load-capacity");
  const speed=layer.querySelector(".load-rate"),eta=layer.querySelector(".load-eta");
  const retry=layer.querySelector("button"),ready=new Set(),groups=new Map();
+ const detail=document.createElement("small");detail.hidden=true;retry.before(detail);
+ const labels={"resident-life.webp":"居民动作","station-passengers.webp":"车站旅客","valley-vista.webp":"河谷远景","village-facades.webp":"雾溪村建筑","hero-idle.webp":"主角动作","dialogue-faces.webp":"人物立绘"};
  const offline=typeof offlineArt!=="undefined";
  let current=null,worldRenderer="";
  const special=name=>name.startsWith("eclipse-")?"eclipse":name==="expedition-ink.webp"?"expedition":null;
@@ -43,6 +45,12 @@ const journeyLoading=(()=>{
  }
  function sampleTiming(job){
   const now=performance.now(),samples=job.samples;
+  const oldest=job.active.entries().next().value;
+  detail.hidden=!oldest||now-oldest[1]<8000;
+  if(!detail.hidden){
+   const [name,at]=oldest,n=job.received.get(name),phase=n>=sizes[name]?"解码":n?"读取":"等待";
+   detail.textContent=phase+" · "+(labels[name]||name)+" · "+Math.floor((now-at)/1000)+" 秒";
+  }
   samples.push({at:now,bytes:job.bytes});
   while(samples.length>2&&samples[1].at<=now-5000)samples.shift();
   const first=samples[0],elapsed=(now-first.at)/1000;
@@ -73,8 +81,8 @@ const journeyLoading=(()=>{
  async function readAsset(url,name,job,signal,onProgress){
   const controller=new AbortController(),cancel=()=>controller.abort();
   signal.addEventListener("abort",cancel,{once:true});
-  let timeout;const heartbeat=()=>{clearTimeout(timeout);timeout=setTimeout(cancel,20000)};
-  const length=sizes[name];heartbeat();
+  let timeout;const heartbeat=(ms=60000)=>{clearTimeout(timeout);timeout=setTimeout(cancel,ms)};
+  const length=sizes[name];heartbeat(90000);
   try{
    const response=await fetch(url,{signal:controller.signal,cache:job.failed.has(name)?"reload":"force-cache"});
    if(!response.ok)throw Error("HTTP "+response.status);
@@ -89,23 +97,26 @@ const journeyLoading=(()=>{
   }finally{clearTimeout(timeout);signal.removeEventListener("abort",cancel)}
  }
  async function download(name,job,url){
-  const alternate=!!mirror;
-  const urls=[url,alternate?new URL(name,mirror).href:null];
   const progress=n=>received(job,name,Math.max(job.received.get(name),n));
-  if(alternate&&!probed){
-   probed=true;
-   const controllers=[new AbortController(),new AbortController()];
-   let timer,startMirror,mirrorStarted=false;
-   const race=i=>readAsset(urls[i],name,job,controllers[i].signal,progress).then(blob=>({i,blob}));
-   const delayed=new Promise((resolve,reject)=>{startMirror=()=>{if(!mirrorStarted){mirrorStarted=true;resolve(race(1))}};timer=setTimeout(startMirror,1200);controllers[1].signal.addEventListener("abort",()=>reject(Error("cancelled")),{once:true})});
-   try{
-    const primary=race(0).catch(error=>{clearTimeout(timer);startMirror();throw error});
-    const winner=await Promise.any([primary,delayed]);preferMirror=winner.i===1;return winner.blob
-   }finally{clearTimeout(timer);controllers.forEach(c=>c.abort())}
-  }
-  const first=alternate&&preferMirror?1:0;
-  try{return await readAsset(urls[first],name,job,new AbortController().signal,progress)}
-  catch(e){if(!alternate)throw e;return readAsset(urls[1-first],name,job,new AbortController().signal,progress)}
+  if(!mirror)return readAsset(url,name,job,new AbortController().signal,progress);
+  const urls=[url,new URL(name,mirror).href],first=preferMirror?1:0,probe=!probed;
+  probed=true;
+  const controllers=[new AbortController(),new AbortController()];
+  let timer,startOther,otherStarted=false;
+  const attempt=i=>readAsset(urls[i],name,job,controllers[i].signal,n=>{
+   if(i===first&&!probe)clearTimeout(timer);
+   progress(n)
+  }).then(blob=>({i,blob}));
+  const backup=new Promise(resolve=>{
+   startOther=()=>{if(!otherStarted){otherStarted=true;resolve(attempt(1-first))}};
+   timer=setTimeout(startOther,probe?1200:14000)
+  });
+  try{
+   const primary=attempt(first).catch(error=>{clearTimeout(timer);startOther();throw error});
+   const winner=await Promise.any([primary,backup]);
+   if(probe||otherStarted)preferMirror=winner.i===1;
+   return winner.blob
+  }finally{clearTimeout(timer);controllers.forEach(c=>c.abort())}
  }
  async function prepare(name,job){
   const image=picture(name),key=artSource(name);
@@ -132,7 +143,7 @@ const journeyLoading=(()=>{
  }
  function show(){if(!layer.open)layer.showModal()}
  async function load(job){
-  retry.hidden=true;job.error=false;
+  retry.hidden=true;detail.hidden=true;job.error=false;job.active=new Map();
   const todo=job.names.filter(name=>!ready.has(name));
   for(const name of todo)job.received.set(name,0);
   // A retry starts a new rate window. Keep successful files in the capacity only.
@@ -143,9 +154,10 @@ const journeyLoading=(()=>{
   const timer=setInterval(()=>sampleTiming(job),1000);
   update(job);
   async function next(name){
+    job.active.set(name,performance.now());
     try{
      await prepare(name,job);ready.add(name);job.failed.delete(name);received(job,name,sizes[name])
-    }catch{job.failed.add(name)}
+    }catch{job.failed.add(name)}finally{job.active.delete(name)}
   }
   todo.sort((a,b)=>sizes[b]-sizes[a]);
   if(mirror&&!probed&&todo.length)await next(todo.pop());
@@ -155,11 +167,16 @@ const journeyLoading=(()=>{
   clearTimeout(job.delay);cancelAnimationFrame(job.frame);job.frame=0;
   update(job);
   if(job.failed.size){
+   if(mirror&&!job.retried&&navigator.onLine!==false){
+    job.retried=true;status.textContent="正在重新连接，补载剩余 "+job.failed.size+" 个资源";
+    setTimeout(()=>load(job),1200);return
+   }
    job.error=true;status.textContent="有 "+job.failed.size+" 个资源未能就绪，请检查网络后重试。";
+   detail.hidden=false;detail.textContent=Array.from(job.failed,name=>labels[name]||name).join("、");
    speed.textContent="已暂停";eta.textContent="等待重试";
    retry.hidden=false;show();retry.focus();return
   }
-  if(layer.open)layer.close();
+  detail.hidden=true;if(layer.open)layer.close();
   current=null;
   document.getElementById("frame").inert=false;document.getElementById("modal").inert=false;
   last=performance.now();
