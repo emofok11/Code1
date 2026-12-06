@@ -79,14 +79,19 @@ function characterColumns(cargo,field){
  const base=(o.reedArt?4:0)+(o.root==="metal"?3:0);
  const stats=[["气血",(field?Math.ceil(run.p.hp):hpMax)+" / "+hpMax],["灵力",qiMax()?(field?Math.floor(run.p.qi):qiMax())+" / "+qiMax():"未引气"],["架势",(field?Math.ceil(run.duel.brace):65)+" / 65"],["三式斩",[17,21,30].map(v=>v+base).join(" · ")],["受击减伤",armor.def+(charm?3:0)],["经脉承载",loadCost()+" / "+realm().load]];
  const details=stats.map(([title,val])=>'<div><dt>'+title+'</dt><dd>'+val+'</dd></div>').join("");
- const worn=field?'<dl class="stat-list">'+[["兵器",licensed()?arms[p.arm].name:"补网短刀"],["护具",armor.name],["主功",o.phase?manuals[p.main].name:"尚未引气"],["背包",currentPack().name]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join("")+'</dl>':loadoutHtml();
- return '<div class="character-spread"><section class="person-stats">'+rulehead("人物属性")+'<div class="person-identity">'+portraitArt("hero")+'<strong>'+identityName()+'</strong><small>'+realm().name+' · 历练 '+discipleLevel()+' 级</small></div><dl class="stat-list">'+details+'</dl><p>'+ (roots[o.root]?.name||"灵根未测")+'　·　历练 '+o.xp%30+' / 30</p></section><section>'+rulehead("穿戴装备")+worn+fishingJournal()+'</section><section class="folio-cargo">'+rulehead("随身行囊")+cargo+'</section></div>';
+ const worn=renderGear(field);
+ const entries=sideEntries("bag"),store=storeStage();
+ const tabs='<div class="stash-tabs">'+pickTab("cargoView:bag","行囊 · "+entries.length,cargoView==="bag")+pickTab("cargoView:stock","仓库 · "+kinds.filter(id=>saved[id]>0).length,cargoView==="stock")+'</div>';
+ const filters='<div class="cargo-filters">'+Object.entries(cargoTypes).map(([id,name])=>pickTab("cargoFilter:"+id,name,cargoFilter===id)).join("")+'</div>';
+ const stock='<div class="stash-meta"><b>'+store.name+'</b><small>'+warehouseSpace()+' / '+store.cap+' 格</small></div><div class="stash-tiles">'+stockItemsHtml(cargoFilter,true)+'</div>';
+ const access=canAccessStock()?btn("bankAll","背包一键寄存",!entries.length):field?'<small>撤离后可存取</small>':btn("guide:cottageChest","回家存取");
+ const content=cargoView==="bag"?cargo:stock+'<div class="stash-meta">'+access+'</div>';
+ return '<div class="character-spread"><section class="person-stats">'+rulehead("人物属性")+'<div class="person-identity">'+portraitArt("hero")+'<strong>'+identityName()+'</strong><small>'+realm().name+' · 历练 '+discipleLevel()+' 级</small></div><dl class="stat-list">'+details+'</dl><p>'+ (roots[o.root]?.name||"灵根未测")+'　·　历练 '+o.xp%30+' / 30</p></section><section>'+rulehead("穿戴装备")+worn+fishingJournal()+'</section><section class="folio-cargo">'+rulehead("行囊与仓库")+tabs+filters+content+'</section></div>';
 }
 function characterKit(root,msg){
  const store=storeStage(),k=saved.kit;
- const bank=canAccessStock()?'<section class="bank-strip"><div><b>'+store.name+'</b><small>'+warehouseSpace()+' / '+store.cap+' 格</small></div>'+btn("bankAll","背包一键寄存",!k.carry.length)+'<div class="kit-stock">'+stockItemsHtml()+'</div></section>':mode==="city"?'<div class="bank-strip"><b>雾溪村 · 家中木箱</b>'+btn("guide:cottageChest","回家存取")+'</div>':"";
- root.innerHTML=folioTitle("人物行装",mode==="city"?roomsCity[city.area].name:"安全区")+characterColumns(bagHtml(),false)+bank+'<p class="kit-msg" role="status">'+(msg||"拖动摆放，R 旋转。右键或长按物品可查看操作。")+'</p><details class="folio-notes"><summary>背包来源与营造</summary><div class="kit-catalog">'+packTypes.map((b,i)=>'<article>'+kitArt(i)+'<b>'+b.name+'</b><small>'+b.cells+' 格 · '+b.source+'</small></article>').join("")+'</div>'+btn("forgeCase","铸监造匣 · 20 铢、线圈 ×1",k.caseForged||!stationBuilt("forge")||saved.coins<20||!saved.coil)+btn("forgeArmor","制巡渠鳞甲 · 铁板 ×2、雷骨 ×1",k.plate||!stationBuilt("forge")||saved.plate<2||!saved.bone)+'</details>';
- mountInventoryArt(root);
+ root.innerHTML=folioTitle("人物行装",mode==="city"?roomsCity[city.area].name:"安全区")+characterColumns(bagHtml(cargoFilter),false)+'<p class="kit-msg" role="status">'+(msg||"拖动摆放，R 旋转。右键或长按物品可查看操作。")+'</p><details class="folio-notes"><summary>背包来源与营造</summary><div class="kit-catalog">'+packTypes.map((b,i)=>'<article>'+kitArt(i)+'<b>'+b.name+'</b><small>'+b.cells+' 格 · '+b.source+'</small></article>').join("")+'</div>'+btn("forgeCase","铸监造匣 · 20 铢、线圈 ×1",k.caseForged||!stationBuilt("forge")||saved.coins<20||!saved.coil)+btn("forgeArmor","制巡渠鳞甲 · 铁板 ×2、雷骨 ×1",k.plate||!stationBuilt("forge")||saved.plate<2||!saved.bone)+'</details>';
+ mountInventoryArt(root);paintGearIcons(root);
 }
 
 let martialTab="moves",martialPick="";

@@ -1,0 +1,45 @@
+#journeyLoading {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #f6eddb;
+  background: #111f23;
+  box-shadow: none;
+}
+#journeyLoading[open] { display: grid; align-items: end; }
+#journeyLoading::backdrop { background: #111f23; }
+#journeyLoading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #0a181cf7 4%, #102124e8 22%, #15282c48 68%), var(--loading-landscape) center 43% / cover;
+}
+#journeyLoading[data-group="eclipse"]::before { filter: hue-rotate(33deg) saturate(.72); }
+#journeyLoading .load-sheet {
+  position: relative;
+  width: min(690px, 84%);
+  margin: 0 auto clamp(44px, 11vh, 120px);
+  color: #ebdfc6;
+  text-shadow: 0 2px 9px #0c161b;
+}
+#journeyLoading .load-mark { width: 36px; height: 36px; color: #8ee6d7; margin-bottom: 12px; }
+#journeyLoading .load-heading, #journeyLoading .load-details { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+#journeyLoading h1 { margin: 0; color: #f4edda; font: 600 clamp(26px, 4.2vw, 48px)/1.25 "Songti SC","SimSun",serif; letter-spacing: .1em; }
+#journeyLoading .load-percent { color: #ebd3a2; font: 500 clamp(20px, 3vw, 32px)/1 monospace; }
+#journeyLoading progress { display: block; width: 100%; height: 5px; margin: 18px 0 12px; border: 0; border-radius: 0; appearance: none; color: #8cdeca; background: #475653; }
+#journeyLoading progress::-webkit-progress-bar { background: #475653; }
+#journeyLoading progress::-webkit-progress-value { background: linear-gradient(90deg, #4eaa9e, #ebce99); }
+#journeyLoading progress::-moz-progress-bar { background: #8cdeca; }
+#journeyLoading .load-details { color: #d0d9cd; font-size: clamp(12px, 1.7vw, 15px); }
+#journeyLoading .load-capacity { white-space: nowrap; font: 13px/1.6 monospace; }
+#journeyLoading button { margin-top: 15px; color: #eddbc0; background: #213835; border: 1px solid #9f9479; padding: 8px 17px; }
+#journeyLoading button[hidden] { display: none; }
+@media (max-width: 460px) {
+  #journeyLoading .load-sheet { width: 88%; }
+  #journeyLoading .load-capacity { font-size: 11px; }
+}

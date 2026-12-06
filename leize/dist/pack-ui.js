@@ -11,11 +11,13 @@ function gridPiece(p,side,index=-1,seen=true,identifying=false){
 function gridHtml(side,grid,entries,seen=entries.length){
  return '<div class="cargo-grid" data-grid="'+side+'" style="--cols:'+grid.cols+';--rows:'+grid.rows+'">'+(grid.mask||[]).flatMap((line,y)=>[...line].map((v,x)=>v==="."?'<i class="cargo-void" aria-hidden="true" style="grid-column:'+(x+1)+';grid-row:'+(y+1)+'"></i>':"")).join("")+entries.map((p,i)=>p.taken?'':gridPiece(p,side,i,i<seen,side==="chest"&&i===seen)).join("")+'</div>'
 }
-function bagHtml(){
+function bagHtml(filter="all"){
  const pack=currentPack(),gear=run?run.charm:saved.kit.charm;
  const slot=gear?gridPiece({...gear,x:0,y:0},"gear"):'<span class="empty-gear">护符位</span>';
+ const entries=sideEntries("bag"),matches=entries.filter(p=>itemCategory(p.id)===filter);
+ const grid=filter==="all"?gridHtml("bag",pack,entries):matches.length?'<div class="filtered-bag">'+matches.map(p=>gridPiece(p,"bag")).join("")+'</div>':'<small class="stash-empty">行囊中暂无此类物品</small>';
  return '<div class="cargo-heading"><span class="cargo-emblem">'+kitArt(packLevel())+'</span><div><small>随身装具</small><h3>'+pack.name+'</h3></div><strong>'+sideEntries("bag").reduce((n,p)=>n+items[p.id].bulk,0)+'<i> / '+capacity()+' 格</i></strong></div>'+
- gridHtml("bag",pack,sideEntries("bag"))+('<div class="cargo-gear"><div class="gear-slot" data-grid="gear">'+slot+'</div><div><b>'+(gear?'避雷护符':'护符未佩戴')+'</b><small>'+(gear?'每次受击减伤 3 点':'可将护符拖入装备位')+'</small></div><div class="cargo-meds">回春丹 ×'+(run?run.meds:saved.meds)+'</div></div>')+secureHtml()
+ grid+('<div class="cargo-gear"><div class="gear-slot" data-grid="gear">'+slot+'</div><div><b>'+(gear?'避雷护符':'护符未佩戴')+'</b><small>'+(gear?'每次受击减伤 3 点':'可将护符拖入装备位')+'</small></div><div class="cargo-meds">回春丹 ×'+(run?run.meds:saved.meds)+'</div></div>')+secureHtml()
 }
 function cargoHint(){return '<p class="cargo-hint">点选战利品快速装包 · 拖动摆放 · 拖动时 R 旋转 · 右键或长按查看操作</p>'}
 function drawSearch(){
@@ -48,9 +50,9 @@ function updateIdentification(n){
 }
 function drawBagPanel(){
  const root=$("#packView");if(!root||!run)return;
- root.innerHTML=folioTitle("人物行装","行动中 · 穿戴锁定")+characterColumns(bagHtml(),true)+cargoHint()+'<p class="cargo-worth">战利品估值 '+totals(run.bag,"value")+' 灵铢　·　灵压 '+pressure()+'</p>'+
+ root.innerHTML=folioTitle("人物行装","行动中 · 穿戴锁定")+characterColumns(bagHtml(cargoFilter),true)+cargoHint()+'<p class="cargo-worth">战利品估值 '+totals(run.bag,"value")+' 灵铢　·　灵压 '+pressure()+'</p>'+
  '<details class="pack-path"><summary>背包装具 · 获取途径</summary>'+packTypes.map(p=>'<p><b>'+p.name+'　'+p.cells+' 格</b><br>'+p.source+'</p>').join("")+'</details>';
- mountInventoryArt(root)
+ mountInventoryArt(root);paintGearIcons(root)
 }
 function refreshInventory(){if(run?.search)drawSearch();if(!run&&["safeBag","cottageStock"].includes(panelName))drawKitPanel();if(modal.open&&panelName==="pack")drawBagPanel()}
 let inventoryPointer=null,inventoryPaintPending=false,inventoryMenu=null;
@@ -64,12 +66,17 @@ function dismissInventoryControls(){clearInventoryMenu();cancelInventoryPointer(
 const tipKeys={rotate:"R",use:"U",equip:"U",split:"S",drop:"X",bank:"F",return:"F",take:"F",secure:"H"};
 function itemActions(side,p){
  const it=items[p.id],acts=[];
- if(side==="stock")return [["withdraw","取出一叠","F"]];
+ if(side==="stock"){
+  if(!canAccessStock())return [];
+  const result=[["withdraw","取出一叠","F"]];
+  if(p.id==="charm"&&!saved.kit.charm||packGrade(p.id))result.push(["equipStock","装配","U"]);
+  return result
+ }
  if(side!=="bag")acts.push(["take",side==="gear"?"卸下收回":"放入背包"]);
  if(canAccessStock()&&side!=="gear")acts.push(["bank","存入"+(panelName==="cottageStock"?"旧木箱":storeStage().name)]);
  if(side==="bag"&&run?.search)acts.push(["return","放回容器"]);
  if(run&&["moss","tonic","vial","note"].includes(p.id))acts.push(["use",p.id==="note"?"辨读药笺":"使用一份"]);
- if((p.id==="charm"||run&&packGrade(p.id))&&side!=="gear")acts.push(["equip","装备"]);
+ if((p.id==="charm"||packGrade(p.id))&&side!=="gear")acts.push(["equip","装备"]);
  if(it.w!==it.h&&side!=="gear")acts.push(["rotate","旋转"]);
  if(side!=="case"&&caseGrid()&&!forbiddenCase(p.id))acts.push(["secure","放入藏契匣"]);
  if(side==="bag"&&p.qty>1)acts.push(["split","拆出一份"]);
@@ -94,7 +101,7 @@ function itemMenu(side,uid,x,y,preview=false,anchor=null){
   const node=document.createElement(preview?"span":"button");node.innerHTML=(key?"<kbd>"+key+"</kbd>":"")+label;
   if(!preview)node.type="button";
   node.dataset.tipKey=key;
-  node.onclick=()=>{clearInventoryMenu();if(act==="withdraw")kitAction("withdraw:"+uid);else if(act==="return")inventoryAction("move",side,uid,"chest");else inventoryAction(act,side,uid)};
+  node.onclick=()=>{clearInventoryMenu();if(act==="withdraw"||act==="equipStock")kitAction(act+":"+uid);else if(act==="return")inventoryAction("move",side,uid,"chest");else inventoryAction(act,side,uid)};
   rail.append(node)
  }
  menu.append(rail);
@@ -112,7 +119,7 @@ function previewItem(e){
  if(inventoryPointer||inventoryMenu?.dataset.preview==="false"||e.pointerType==="touch")return;
  const anchor=e.target.closest?.(".cargo-piece,.kit-stockitem");if(!anchor||inventoryMenu?.anchor===anchor)return;
  const r=anchor.getBoundingClientRect();
- itemMenu(anchor.dataset.side||"stock",anchor.dataset.piece?Number(anchor.dataset.piece):anchor.dataset.act.slice(9),r.right,r.top,true,anchor)
+ itemMenu(anchor.dataset.side||"stock",anchor.dataset.piece?Number(anchor.dataset.piece):anchor.dataset.stock||anchor.dataset.act.slice(9),r.right,r.top,true,anchor)
 }
 document.addEventListener("pointerover",previewItem);document.addEventListener("focusin",previewItem);
 function leavePreview(e){if(inventoryMenu?.dataset.preview==="true"&&inventoryMenu.anchor?.contains(e.target)&&!inventoryMenu.anchor.contains(e.relatedTarget))clearInventoryMenu()}

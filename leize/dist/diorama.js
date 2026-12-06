@@ -39,7 +39,7 @@ const diorama=(()=>{
  const frag=`precision highp float;
  varying vec3 point,n,col;varying float kind,eyeDepth,railClip;
  uniform float shadowPass;uniform vec4 veil;uniform vec3 actorScreen,haze;uniform float tick,dynamicPass;uniform sampler2D sunMap,details,floors;
- uniform float floorId,havePaint;uniform vec3 pivot;uniform vec4 orbit,lens;uniform sampler2D cityInk,wardStone;uniform float haveWard;uniform vec3 lampPos[6],lampColor[6];uniform int lampCount;
+ uniform float floorId,havePaint;uniform vec2 basinOrigin;uniform vec3 pivot;uniform vec4 orbit,lens;uniform sampler2D cityInk,wardStone;uniform float haveWard;uniform vec3 lampPos[6],lampColor[6];uniform int lampCount;
  `+sunSpace+`
  float noise(vec2 p){return fract(sin(dot(mod(p,256.),vec2(12.9898,78.233)))*43758.5453);}
  // Intersect the reflected viewing ray with an actual painted elevation across the canal.
@@ -170,15 +170,16 @@ const diorama=(()=>{
   }
   if(kind>=39.5&&kind<89.5&&haveWard>.5){
    float id=floor(kind-39.5);
-   vec3 an=abs(norm);vec2 plan=an.z>.54?point.xy:vec2(an.x>an.y?point.y:point.x,-point.z);
-   if(id==0.)plan=point.xy;
+   vec2 bankPosition=point.xy+basinOrigin;
+   vec3 an=abs(norm);vec2 plan=an.z>.54?bankPosition:vec2(an.x>an.y?bankPosition.y:bankPosition.x,-point.z);
+   if(id==0.)plan=bankPosition;
    float scale=id==0.?48.:id==2.?42.:id==11.?68.:id==3.?36.:83.;
    vec2 q=plan/scale,cell=vec2(mod(id,4.),floor(id*.25));
    vec3 ink=texture2D(wardStone,(cell+.008+.984*fract(q))*.25).rgb;
    float lightness=.87+.20*sun-.13*occlusion;
    if(id==9.){float scrub=silt(plan/60.)*.56+silt(plan/16.)*.44;ink=mix(ink,vec3(.37,.41,.25),.32+.24*scrub)*(.80+.30*silt(plan/115.));}
    if(id==8.)ink=mix(ink,vec3(.55,.47,.34),.34);
-   if(id==10.){float da=.5+.5*sin(p.x*.081+p.y*.163+tick*2.8+1.5*sin(p.x*.032));ink=mix(ink,vec3(.18,.52,.48),.62)+.065*smoothstep(.84,1.,da);}
+   if(id==10.){float da=.5+.5*sin(bankPosition.x*.081+bankPosition.y*.163+tick*2.8+1.5*sin(bankPosition.x*.032));ink=mix(ink,vec3(.18,.52,.48),.62)+.065*smoothstep(.84,1.,da);}
    if(id==17.){float patch=smoothstep(.25,.71,silt(plan/73.)+.23*silt(plan/21.));vec2 gravel=(vec2(3.,3.)+.008+.984*fract(plan/57.))*.25;vec2 soil=(vec2(0.,2.)+.008+.984*fract(plan/87.))*.25;vec3 gravelInk=texture2D(wardStone,gravel).rgb;ink=mix(gravelInk,texture2D(wardStone,soil).rgb,patch*.67);ink=mix(ink,vec3(.51,.49,.38),.31);}
    if(id==16.){vec2 slabs=plan/vec2(27.,14.);slabs.x+=mod(floor(slabs.y),2.)*.5;vec2 line=min(fract(slabs),1.-fract(slabs));float mortar=smoothstep(.015,.075,min(line.x,line.y));vec2 stoneUv=(vec2(2.,0.)+.012+.976*fract(plan/46.))*.25;vec3 stone=texture2D(wardStone,stoneUv).rgb;ink=mix(stone*.69,stone*1.05+vec3(.035,.030,.018),mortar)*(.94+.11*silt(plan/6.));}
    shaded=ink*lightness*(.94+.09*silt(plan/52.));
@@ -273,7 +274,7 @@ const diorama=(()=>{
    gl=canvas.getContext("webgl",{...options,antialias:true,powerPreference:"high-performance"})||
       canvas.getContext("webgl",{...options,antialias:false,powerPreference:"default"});
    if(!gl)return selectRenderer(false);
-   main=program(vertex,frag,["position","normal","albedo","material"],["pivot","orbit","lens","actorScreen","veil","sunMap","cityInk","wardStone","haveWard","tick","dynamicPass","haze","shadowPass","details","floors","floorId","havePaint","lampPos","lampColor","lampCount","motionTime","railPose","foxBase"]);
+   main=program(vertex,frag,["position","normal","albedo","material"],["pivot","orbit","lens","actorScreen","veil","sunMap","cityInk","wardStone","haveWard","basinOrigin","tick","dynamicPass","haze","shadowPass","details","floors","floorId","havePaint","lampPos","lampColor","lampCount","motionTime","railPose","foxBase"]);
    depth=program(depthVert,depthFrag,["position","material"],[]);sky=program(skyV,skyF,["position"],["orbit","lens","haze","skyPaint","skyId","riverBlend"]);
    painter=createPaintStage(gl,program);neutral=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,neutral);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([128,128,128,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
@@ -304,8 +305,7 @@ const diorama=(()=>{
   const angle=normalYaw+blend*delta,pitch=controls.pitch+blend*((station?.58:.38)-controls.pitch),zoom=controls.zoom+blend*((station?1.12:1.25)-controls.zoom);
   if(focus)p={x:p.x+(focus.x-p.x)*blend,y:p.y+(focus.y-p.y)*blend};
   const tilt=station?Math.max(.09,pitch-.22):pitch-(scene==="street"?.17*nativeBlend:scene==="tea"?.15:districtPlans[scene] ? .14 : scene==="garden"?.07:0),sp=Math.sin(tilt),cp=Math.cos(tilt),f=h*1.08;
-  const framing=valleyViewOrigin(scene) ? .00178 : scene==="den"?.00295:scene==="tea"?.0021:["bureau","station"].includes(scene)?.00255:districtPlans[scene] ? .00217 : .00178+nativeBlend*.00044;
-  const sc=Math.max(1.05,Math.min(3.4,h*framing))*zoom;
+  const sc=Math.max(1.05,Math.min(3.4,h*.00178))*zoom;
   const ground=floorHeight(scene,p.x,p.y);
   const focusHeight=station?Math.min(88,h*.24/sc):scene==="street"?56+49*nativeBlend:scene==="northRidge"?56-12*nativeBlend:scene==="tea"?89:districtPlans[scene]?105:valleyViewOrigin(scene)?56:44;
   const z=ground+focusHeight/surveyScale,requested=f/sc;
@@ -473,13 +473,6 @@ const diorama=(()=>{
   const horizon=postRoads[tile]?1-Math.min(1,Math.max(0,((wx-postRoads[tile].seam)*postRoads[tile].dir-25)/460)):0;
   const modelKey=expedition|| (valleyOrigins[tile]?"riverBasin/"+Number(winchNeeded()):scene==="den"?"den/"+saved.estate.built.join(","):tile);
   const s=cache.get(modelKey)||sceneMesh(tile,tile===scene?layout:valleyArea(tile),expedition);if(!cache.has(modelKey)){cache.set(modelKey,s);if(cache.size>3){const key=cache.keys().next().value;gl.deleteBuffer(cache.get(key).buffer);gl.deleteBuffer(cache.get(key).propBuffer);gl.deleteBuffer(cache.get(key).panels.buffer);cache.delete(key)}}
-  if(!s.sceneArt){
-   const valley=!!valleyViewOrigin(tile);
-   s.sceneArt=[...new Set([worldImages.details,worldImages.floors,tile==="eclipse"?roomArt.eclipse:valley||postRoads[tile]?worldImages.valleyVista:worldImages.sky,
-    valley||postRoads[tile]?worldImages.valleyMaterials:districtPlans[tile]?worldImages.districtStone:null,
-    tile==="street"?worldImages.concept:null,...s.panels.ranges.map(range=>range.image)])]
-  }
-  if(!sceneArtReady(s.sceneArt,scene,actors.filter(a=>a.kind==="citizen").map(a=>a.raw)))return true;
   const ratio=Math.min(devicePixelRatio||1,1.35,Math.sqrt(1650000/(width*height)));const w=Math.round(width*ratio),h=Math.round(height*ratio);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   camera(scene,focus,width,height,view.s);const eye=projection(focus.x,focus.y,38);
@@ -489,6 +482,7 @@ const diorama=(()=>{
   if(horizon)for(let i=0;i<3;i++)haze[i]+=([.52,.68,.68][i]-haze[i])*horizon;
   lighting.begin(w,h);gl.viewport(0,0,w,h);gl.clearColor(...haze,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.DEPTH_TEST);gl.useProgram(main.p);attributeReset();uniforms(main,haze);gl.uniform3f(main.pivot,shot.x+origin[0],(shot.y+origin[1])/grid,shot.z);gl.uniform1f(main.tick,time%900);
+  gl.uniform2f(main.basinOrigin,baseOrigin[0],baseOrigin[1]/grid);
   gl.uniform3f(main.actorScreen,eye[0]*ratio,(height-eye[1])*ratio,eye[2]);gl.uniform4f(main.veil,42*ratio*shot.scale,55*ratio*shot.scale,shot.dist,scene==="station"?1:0);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowTex);gl.uniform1i(main.sunMap,0);
   const propKey=props.map(p=>p.kind+":"+p.x+":"+p.y+":"+Number(!!p.opened)).join("|");
@@ -507,7 +501,7 @@ const diorama=(()=>{
   const rail=railService(),stop=railStops[scene],bore=stop?stop.x+railBoreDistance:0;
   const foxBase=scene==="market"?[984,369/grid,157]:[marketEntry.x,375/grid,154];
   gl.uniform4f(main.railPose,rail.offset,rail.doors,bore,0);gl.uniform3fv(main.foxBase,foxBase);gl.uniform1f(main.motionTime,time);
-  gl.uniform1f(main.shadowPass,0);gl.uniform1f(main.dynamicPass,0);bind(main,s.buffer);drawArchitecture(s,rail.offset,origin);gl.uniform3f(main.pivot,shot.x,shot.y/grid,shot.z);
+  gl.uniform1f(main.shadowPass,0);gl.uniform1f(main.dynamicPass,0);bind(main,s.buffer);drawArchitecture(s,rail.offset,origin);gl.uniform2f(main.basinOrigin,ownerOrigin[0],ownerOrigin[1]/grid);gl.uniform3f(main.pivot,shot.x,shot.y/grid,shot.z);
   // Opaque geometry has populated depth. Far-plane pixels alone need a sky shader.
   gl.depthMask(false);
   gl.useProgram(sky.p);attributeReset();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.enableVertexAttribArray(sky.position);gl.vertexAttribPointer(sky.position,2,gl.FLOAT,false,0,0);uniforms(sky,haze);gl.activeTexture(gl.TEXTURE3);const valleySky=!!valleyViewOrigin(tile)||!!postRoads[tile];const skyArt=painter.imageTexture(tile==="eclipse"?roomArt.eclipse:valleySky?worldImages.valleyVista:worldImages.sky);

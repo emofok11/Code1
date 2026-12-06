@@ -56,6 +56,7 @@ function findInventoryPiece(side,uid){
  return n.slots.slice(0,n.seen).find(p=>!p.taken&&p.uid===uid)
 }
 function unlinkPiece(side,p,count=1){
+ if(side==="stock"){saved[p.id]-=count;return}
  if(side==="case"||side==="bag"&&!run){const list=sideEntries(side);if(count<p.qty)p.qty-=count;else list.splice(list.indexOf(p),1)}
  else if(side==="bag")removeCarried(p.id,p.uid,count);
  if(side==="gear"){if(run)run.charm=null;else saved.kit.charm=null}
@@ -92,9 +93,17 @@ function splitStack(side,p){
  p.qty--;sideEntries("bag").push({...one,...pos});return true
 }
 function equipFieldItem(side,p){
- if(side==="gear")return false;
+ if(side==="gear"||side==="stock"&&(!canAccessStock()||!saved[p.id]))return false;
  const level=packGrade(p.id);
  if(level){
+  if(!run){
+   if(ownsPack(level)){if(!canFitSwap(level))return false;return true}
+   const rest=saved.kit.carry.filter(piece=>side!=="bag"||piece!==p||p.qty>1);
+   const arranged=arrangePieces(rest,packTypes[level]);if(!arranged)return false;
+   if(side==="bag"&&p.qty>1)arranged.find(piece=>piece.uid===p.uid).qty--;
+   unlinkPiece(side,p);saved.kit.carry=arranged;saved.kit.pack=level;
+   saved.kit.registered.push(level);saved.packLevel=Math.max(level,saved.packLevel);return true
+  }
   if(level<=packLevel()){notify("当前背包的容量已达到这个等级");return false}
   const contents=arrangePieces(run.pieces.filter(v=>v!==p),packTypes[level]);if(!contents){notify("请先腾出适合新版型的连续格");return false}
   unlinkPiece(side,p);run.pieces=contents;run.fieldPack=level;notify("已展开"+packTypes[level].name+"，撤离后登记版型");return true

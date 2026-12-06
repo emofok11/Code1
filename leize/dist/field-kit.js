@@ -35,20 +35,51 @@ function canFitSwap(level){
  saved.kit.carry=next;saved.kit.pack=level;return true
 }
 function caseOwned(level){return level===0||(level===1?(licensed()||stage("net")==="done"):saved.kit.caseForged)}
-function kitOptions(field,opts,value){
- return '<label class="kit-field">'+field+'<select data-kit="'+opts[0]+'">'+opts[1].map(([id,label,locked])=>'<option value="'+id+'" '+(String(value)===String(id)?"selected ":"")+(locked?"disabled":"")+'>'+label+'</option>').join("")+'</select></label>'
+let selectedGear="",cargoView="bag",cargoFilter="all";
+const cargoTypes={all:"全部",gear:"装备",medicine:"丹药符箓",book:"功法",fish:"鱼获",pass:"凭证",material:"材料"};
+function itemCategory(id){
+ if(fishIconOrder.includes(id))return "fish";
+ if(packGrade(id)||["charm","starDial"].includes(id))return "gear";
+ if(["moss","tonic","vial","spiritMilk","vajraTalisman","earthTalisman"].includes(id))return "medicine";
+ if(id==="folio"||id.endsWith("Codex"))return "book";
+ if(id.endsWith("Pass")||["key","seal","note"].includes(id))return "pass";
+ return "material"
 }
-function loadoutHtml(){
+function kitOptions(label,[field,options],value){return {label,field,options,value:String(value)}}
+function gearToken(field,value){
+ const icon={armor:"gear-armor",main:"book",sub:"book",artifact:"sigil",seal:"bolt",caseType:"bag",pack:"bag"};
+ const art=field==="arm"?'<canvas width="70" height="50" data-arm-icon="'+value+'"></canvas>':field==="pack"?kitArt(value):inkIcon(icon[field]||"bag");
+ return '<i class="gear-token" aria-hidden="true">'+art+'</i>'
+}
+function gearTile(slot,locked){
+ const selected=slot.options.find(o=>String(o[0])===slot.value)||slot.options[0]||["","空位"];
+ const caption=selected[1].split(" · ")[0];
+ const inside='<small>'+slot.label+'</small>'+gearToken(slot.field,selected[0])+'<b>'+caption+'</b>';
+ if(locked)return '<div class="gear-slot-card">'+inside+'</div>';
+ return '<button class="gear-slot-card" data-act="gearSlot:'+slot.field+'" aria-expanded="'+(slot.field===selectedGear)+'" aria-label="更换'+slot.label+'，当前'+caption+'">'+inside+'</button>'
+}
+function renderGear(locked=false){
+ const slots=loadoutSlots(),selected=locked?null:slots.find(s=>s.field===selectedGear);
+ const options=selected?'<div class="gear-choices"><strong>选择'+selected.label+'</strong><div>'+selected.options.map(([id,label,unavailable])=>'<button class="gear-choice" data-act="wear:'+selected.field+':'+id+'" aria-pressed="'+(String(id)===selected.value)+'" '+(unavailable?"disabled":"")+'>'+gearToken(selected.field,id)+'<b>'+label+'</b><small>'+(unavailable?"未解锁":String(id)===selected.value?"已装配":"装配")+'</small></button>').join("")+'</div></div>':"";
+ return '<div class="gear-tiles">'+slots.map(s=>gearTile(s,locked)).join("")+'</div>'+options+'<small>经脉承载 '+loadCost()+' / '+realm().load+'</small>'
+}
+function paintGearIcons(root){
+ for(const c of root.querySelectorAll("[data-arm-icon]")){
+  const g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);
+  paintHeldWeapon(g,12,31,c.dataset.armIcon==="whip"?-.76:-.28,c.dataset.armIcon,1,0)
+ }
+}
+function loadoutSlots(){
  const k=saved.kit,p=saved.practice,licensedNow=licensed(),available=(table,ids)=>ids.map(id=>[id,table[id].name]);
  const fields=[kitOptions("兵器",["arm",licensedNow?available(arms,p.forged):[["edge","补网短刀"]]],p.arm),
  kitOptions("护具",["armor",kitArmor.map((a,i)=>[i,a.name+" · 减伤 "+a.def,i===1&&!saved.origin.phase||i===2&&!k.plate])],k.armor),
  kitOptions("主功",["main",saved.origin.phase?available(manuals,p.known):[["none","尚未引气"]]],saved.origin.phase?p.main:"none")];
  if(licensedNow){
  if(realm().slots>1)fields.push(kitOptions("副功",["sub",[["","空功位"],...available(manuals,p.known.filter(id=>id!==p.main))]],p.sub));
- fields.push(kitOptions("命器",["artifact",available(artifacts,Object.keys(artifacts))],p.artifact),kitOptions("符箓",["seal",Object.entries(seals).map(([id,s])=>[id,s.name+" ×"+Math.min(realm().seals,p.stock[id])])],p.seal));
+ fields.push(kitOptions("命器",["artifact",available(artifacts,Object.keys(artifacts)).map(([id,label])=>[id,label,id==="astrolabe"&&!p.attunedStars&&!questItems("starDial")])],p.artifact),kitOptions("符箓",["seal",Object.entries(seals).map(([id,s])=>[id,s.name+" ×"+Math.min(realm().seals,p.stock[id])])],p.seal));
  }
- fields.push(kitOptions("背包版型",["pack",packTypes.map((b,i)=>[i,b.name+" · "+b.cells+"格",!ownsPack(i)])],k.pack),kitOptions("藏契匣",["caseType",[[0,"空匣位"],...caseTypes.slice(1).map((c,i)=>[i+1,c.name+" · "+c.cols*c.rows+"格",!caseOwned(i+1)])]],k.caseType));
- return '<div class="kit-fields">'+fields.join("")+'</div><small>经脉承载 '+loadCost()+' / '+realm().load+'　·　'+(licensedNow?"已习功法可换装":"山门问脉后开启功位")+'</small>'
+ fields.push(kitOptions("背包版型",["pack",packTypes.map((b,i)=>[i,b.name+" · "+b.cells+"格",!ownsPack(i)])],packLevel()),kitOptions("藏契匣",["caseType",[[0,"空匣位"],...caseTypes.slice(1).map((c,i)=>[i+1,c.name+" · "+c.cols*c.rows+"格",!caseOwned(i+1)])]],k.caseType));
+ return fields
 }
 function openKit(){
  if(run){bagPanel();return}
@@ -60,8 +91,9 @@ function openCottageChest(){
  if(panelName!=="cottageStock")worldAudio.foley("wood");
  openPanel("cottageStock","渔家老屋 / 木箱",'<div id="kitRoot"></div>');drawKitPanel()
 }
-function stockItemsHtml(){
- return kinds.filter(id=>saved[id]>0).map(id=>'<button class="kit-stockitem" data-act="withdraw:'+id+'" title="取出'+items[id].name+'，最多一叠">'+artTile(id)+'<b>'+artName(id)+'</b><small>×'+saved[id]+'</small></button>').join("")||'<small>木箱空着</small>'
+function stockItemsHtml(filter="all",browse=false){
+ return kinds.filter(id=>saved[id]>0&&(filter==="all"||itemCategory(id)===filter)).map(id=>'<button class="kit-stockitem" data-stock="'+id+'" data-act="'+(browse?'inspectStock:':'withdraw:')+id+'">'+artTile(id)+'<b>'+artName(id)+'</b><small>×'+saved[id]+'</small></button>').join("")||'<small class="stash-empty">'+(filter==="all"?"仓库暂无物品":"此类暂无物品")+'</small>'
+
 }
 function drawKitPanel(msg=""){
  const root=$("#kitRoot");if(!root||run)return;
@@ -72,20 +104,40 @@ function drawKitPanel(msg=""){
  root.innerHTML='<div class="cottage-lid"><h2>渔家旧木箱</h2></div><div class="kit-cols"><section>'+bagHtml()+'</section>'+stock+'</div><p class="kit-msg" role="status">'+(msg||"点背包物品存入一叠，点箱中物品取出一叠。")+'</p><div class="modalactions">'+btn("bankAll","背包一键存入",!k.carry.length)+btn("close","合上木箱")+'</div>';
  mountInventoryArt(root)
 }
-document.addEventListener("change",e=>{
- const field=e.target.dataset?.kit;if(!field||run||panelName!=="safeBag")return;
- const v=e.target.value,k=saved.kit,p=saved.practice;let msg="";
+function wearGear(field,v){
+ const slot=loadoutSlots().find(s=>s.field===field);
+ const option=slot?.options.find(o=>String(o[0])===v);
+ if(!option||option[2]||run||panelName!=="safeBag")return;
+ const k=saved.kit,p=saved.practice;let msg="";
  if(field==="pack"){if(!ownsPack(+v)||!canFitSwap(+v))msg="新包放不下现有物品，请先寄存。"}
  else if(field==="caseType"){if(caseOwned(+v)){const packed=+v?arrangePieces(k.secure,caseTypes[+v]):k.secure.length?null:[];if(packed){k.secure=packed;k.caseType=+v}else msg="请先清空藏契匣，再卸下或换小匣。"}}
  else if(field==="armor"){if(+v===0||+v===1&&saved.origin.phase||+v===2&&k.plate)k.armor=+v}
- else if(licensed()&&["arm","main","sub","artifact","seal"].includes(field)){
+ else if((licensed()||field==="main"&&saved.origin.phase)&&["arm","main","sub","artifact","seal"].includes(field)){
  const trial={...p,[field]:v};if(field==="main"&&trial.main===trial.sub)trial.sub="";
- if(loadCost(trial)<=realm().load)Object.assign(p,trial);else msg="经脉承载不足，已保留原配置。"
- }save();drawKitPanel(msg)
-});
+ if(loadCost(trial)<=realm().load){if(field==="artifact"&&v==="astrolabe"&&!p.attunedStars){handOverItem("starDial",1);trial.attunedStars=true}Object.assign(p,trial)}else msg="经脉承载不足，已保留原配置。"
+ }save();drawKitPanel(msg||"已装配 · "+option[1]);
+ panel.querySelector('[data-act="gearSlot:'+field+'"]')?.focus({preventScroll:true})
+}
 function kitAction(a){
  if(a==="safeBag"){openKit();return true}
+ const [op,id,v]=a.split(":");
+ if(["safeBag","pack"].includes(panelName)){
+  if(op==="cargoView"&&["bag","stock"].includes(id)||op==="cargoFilter"&&Object.hasOwn(cargoTypes,id)){
+   if(op==="cargoView")cargoView=id;else cargoFilter=id;
+   clearInventoryMenu();refreshInventory();return true
+  }
+  if(op==="inspectStock"&&saved[id]>0){
+   const anchor=panel.querySelector('[data-stock="'+id+'"]');if(anchor){const r=anchor.getBoundingClientRect();itemMenu("stock",id,r.right,r.top,false,anchor)}return true
+  }
+ }
  if(run||!["cottageStock","safeBag"].includes(panelName))return false;
+ if(panelName==="safeBag"&&op==="gearSlot"){
+  selectedGear=selectedGear===id?"":id;drawKitPanel();panel.querySelector('[data-act="gearSlot:'+id+'"]')?.focus({preventScroll:true});return true
+ }
+ if(op==="wear"){wearGear(id,v);return true}
+ if(op==="equipStock"&&canAccessStock()&&saved[id]>0){
+  if(equipFieldItem("stock",{id,qty:saved[id]})){worldAudio.foley("cloth");save();drawKitPanel("已装配 · "+items[id].name)}return true
+ }
  if((a==="bankAll"||a.startsWith("withdraw:"))&&!canAccessStock())return true;
  let msg="";
  if(a==="bankAll"){const before=saved.kit.carry.reduce((n,p)=>n+p.qty,0);for(const p of [...saved.kit.carry])depositPiece("bag",p);const left=saved.kit.carry.reduce((n,p)=>n+p.qty,0);msg="已存入 "+(before-left)+" 件。"+(left?"余下 "+left+" 件仍在行囊。":"")}

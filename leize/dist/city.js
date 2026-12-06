@@ -108,7 +108,7 @@ function guideTo(id){
  if(mode!=="city")return;
  const fieldGuides={raidTrace:"southWild",raidWorks:"southWild",raidLift:"southWild",raidGarden:"eastWild"};const target=locationIndex[id]||locationIndex[fieldGuides[id]]||locationIndex.board;
  closePanel();city.hint=target.spot.id;
- if(planCityWalk(target))notify("正在寻路 · "+target.spot.title+"　WASD 可中止");
+ if(planCityWalk(target))notify("正在寻路 · "+target.spot.title+"　WASD 或挥刀可中止");
  refreshCityHud(true)
 }
 function planCityWalk(target){
@@ -153,11 +153,10 @@ function advanceCityWalk(dt){
   else notify(atCounter(g.endNode.id)?"已抵达"+g.endNode.title+" · 按 F 交互":"已到路口 · "+g.endNode.title);
   return
  }
- const dx=dest.x-p.x,dy=dest.y-p.y,t=Math.min(1,dt/Math.max(.00001,Math.hypot(dx/213,dy/175)));
- const before={x:p.x,y:p.y};move(p,dx*t,dy*t);
+ const dx=dest.x-p.x,dy=(dest.y-p.y)/mapDepth,remaining=Math.hypot(dx,dy);
+ walkPlayer(p,dx,dy,Math.min(dt,remaining/playerWalkSpeed));
  if(dist(dest,p)<1)g.path.shift();
- p.moving=dist(p,before)>.01;if(p.moving){p.walk+=dt*13;if(Math.abs(dx)>.5)p.face=Math.sign(dx)}
- else if(Math.hypot(dx*t,dy*t)>.1){city.goal=null;notify("道路受阻 · 请重新选择目标")}
+ else if(!p.moving&&remaining>.1){city.goal=null;notify("道路受阻 · 请重新选择目标")}
 }
 function cityGuideMark(){
  const target=locationIndex[city.hint];
@@ -167,7 +166,7 @@ function cityGuideMark(){
 function cityTick(dt){
  const p=city.p,{dx,dy}=impulse();
  p.moving=false;const len=Math.hypot(dx,dy);
- if(len){city.goal=null;const old={x:p.x,y:p.y};move(p,dx/len*213*dt,dy/len*175*dt);p.moving=dist(old,p)>.04;if(p.moving){p.walk+=dt*13;if(Math.abs(dx)>.1)p.face=dx>0?1:-1}}
+ if(len){city.goal=null;walkPlayer(p,dx,dy,dt)}
  else advanceCityWalk(dt);
  const target=city.goal?.target;
  if(continueValley(city.area,city)){if(!run&&target)planCityWalk(locationIndex[target]);return}autoThreshold();if(mode!=="city"||modal.open)return;advanceResidents(dt);if((city.refresh-=dt)<=0)refreshCityHud()

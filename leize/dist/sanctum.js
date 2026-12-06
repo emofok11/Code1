@@ -20,7 +20,7 @@ function enterDen(from=""){
 function nearestStation(){return stations.filter(s=>dist(s,den.p)<83).sort((a,b)=>dist(a,den.p)-dist(b,den.p))[0]}
 function denTick(dt){
  const {dx,dy}=impulse(),p=den.p;p.moving=false;
- let len=Math.hypot(dx,dy);if(len){const ox=p.x,oy=p.y;move(p,dx/len*205*dt,dy/len*170*dt);p.moving=dist(p,{x:ox,y:oy})>.02;if(p.moving){if(Math.abs(dx)>.1)p.face=dx>0?1:-1;p.walk+=dt*13}}
+ walkPlayer(p,dx,dy,dt);
  if(p.moving&&dist(p,denCityGate)<23){openStation(denCityGate);return}
  const s=nearestStation();$("#denPrompt").textContent=s?"F · "+stationTitle(s)+"　"+(stationBuilt(s.id)?s.tip:"查看建造所需材料"):"南侧山门通往云川城 · 东侧出山阵通往雷泽";
  $("#denUse").disabled=!s

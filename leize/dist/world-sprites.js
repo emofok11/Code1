@@ -41,7 +41,7 @@ const worldSprite = (()=>{
   if(martial.has(act)){
    const mix=Math.max(0,Math.min(1,(now-(p.poseStart??now))/Math.max(.08,(p.poseUntil||now+.4)-(p.poseStart??now))));
    const step=act==="block"?0:Math.round(mix*18),logicalW=170,logicalH=118,px=82,py=106;
-   const im=painted("martial:"+keyFor(displayPicture(actorPoses))+":"+act+":"+step,logicalW*2,logicalH*2,g=>{
+   const im=painted("martial:"+activeWeapon()+":"+keyFor(displayPicture(actorPoses))+":"+act+":"+step,logicalW*2,logicalH*2,g=>{
     const prev=ctx;ctx=g;g.scale(2,2);
     // The established poses read the engine clock. Supply an equivalent start
     // for this discrete frame, so every actor can share the resulting texture.
@@ -50,7 +50,7 @@ const worldSprite = (()=>{
    });
    return frame(im,[0,0,im.width,im.height],[px*2,py*2],size/128,flip,alpha);
   }
-  const cell=heroPoseCell(act,p,now,!!inRaid||lure);
+  const cell=heroPoseCell(act,p,now);
   return frame(cell.image,cell.src,[128,252],size/cell.height,flip,alpha);
  }
  // Translate thin scanlines around the ankle to articulate single-view art.

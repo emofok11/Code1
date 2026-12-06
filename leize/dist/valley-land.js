@@ -28,7 +28,15 @@ function shorePair(path,i){
  const [x,y,w]=path[i],a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)],dx=b[0]-a[0],dy=(b[1]-a[1])/.61,l=Math.hypot(dx,dy);
  return [[x-dy*w/l,y+dx*w*.61/l],[x+dy*w/l,y-dx*w*.61/l]]
 }
-const banks=bankSpine.map((_,i)=>shorePair(bankSpine,i));
+// Subdivide the surveyed banks together. Water, the exposed bank and the
+// adjoining grass must sample the same height on the sloping bridge approach.
+const banks=[];
+for(let i=0;i<bankSpine.length-1;i++){
+ const a=shorePair(bankSpine,i),b=shorePair(bankSpine,i+1);
+ const count=Math.ceil(Math.hypot(b[0][0]-a[0][0],b[0][1]-a[0][1])/48);
+ for(let step=0;step<count;step++)banks.push(a.map((p,j)=>p.map((v,k)=>v+(b[j][k]-v)*step/count)))
+}
+banks.push(shorePair(bankSpine,bankSpine.length-1));
 function valleySpline(points){
  const out=[points[0]];
  for(let i=0;i<points.length-1;i++){
@@ -217,7 +225,7 @@ const millBanks=millStream.map((_,i)=>shorePair(millStream,i));
 const millCrossings=[archDeck,...stoneLanes];
 roomLayout.reedbank.blocks=[]; // The original flat survey marked the arch as a solid structure.
 for(const area of Object.keys(valleyOrigins)){
- blockChannel(area,banks,[ferryDeck,...(area==="hill"?[{x:1050,y:132,halfLength:121,halfWidth:22,slope:.19}]:[])]);
+ blockChannel(area,bankSpine.map((_,i)=>shorePair(bankSpine,i)),[ferryDeck,...(area==="hill"?[{x:1050,y:132,halfLength:121,halfWidth:22,slope:.19}]:[])]);
  if(area==="hill")blockChannel(area,millBanks,[]);
  if(area==="reedbank")blockChannel(area,millBanks,millCrossings)
 }
@@ -450,7 +458,7 @@ function buildRiverBasin(m,insideCottage=false){
  mat(42,()=>m.box(2018,274,0,12,6,28,"#939b85",.18));solid(42,2003,275,0,13,5,9,"#8e9681");
  for(const [x,y,w] of [[380,450,115],[580,378,82],[880,372,105],[1113,497,104],[1264,512,82],[1379,397,100],[1460,291,90],[1495,596,83],[1930,309,108],[129,-46,95],[43,153,99],[642,4,91],[362,-67,88]])leaf(x<600&&y<220?1:0,x,y,0,w,w*1.09,.08);
  // Scatter only beyond traveled lanes, with species chosen for dry terraces or the waterline.
- for(let i=0;i<145;i++){const j=1+i%(banks.length-1),a=banks[j-1][i%2],b=banks[j][i%2],t=(i*.381966)%1;
+ for(let i=0;i<145;i++){const j=1+i%(bankSpine.length-1),a=shorePair(bankSpine,j-1)[i%2],b=shorePair(bankSpine,j)[i%2],t=(i*.381966)%1;
   const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(Math.abs(x-1192)<84&&Math.abs(y-564)<35)continue;
   leaf(2,x,y,0,22+i%17,13+i%15,Math.sin(i)*.5);
   if(i%3===0)mat(55,()=>m.ball(x+6,y+2,-2,7+i%6,4+i%4,5,"#9a9a81",6))
@@ -502,11 +510,12 @@ function buildRiverBasin(m,insideCottage=false){
  const ridge=valleySpline([[-750,-480],[-320,-331],[130,-261],[510,-155],[752,96],[887,209],[1030,158],[1210,118],[1490,76],[1730,85],[2000,34],[2355,54],[3000,107]]);
  for(let i=1;i<ridge.length;i++){
   const a=ridge[i-1],b=ridge[i],rise=x=>92+33*Math.sin(x*.009)+15*Math.sin(x*.024);
-  const levels=(p,j)=>[p[0],p[1]-j*73,j===0?0:j===1?34:rise(p[0])];
-  if(a[0]>685&&a[0]<2250&&Math.abs(a[1]-138)<147)continue;
+  const fade=x=>{const t=Math.max(0,Math.min(1,Math.max((685-x)/170,(x-2250)/170)));return t*t*(3-2*t)};
+  const levels=(p,j)=>[p[0],p[1]-j*73,-.4+fade(p[0])*(j===0?0:j===1?34:rise(p[0]))];
+  if(!fade(a[0])&&!fade(b[0]))continue;
   for(let j=0;j<2;j++)face(49,[levels(a,j),levels(b,j),levels(b,j+1),levels(a,j+1)],"#708561");
-  if(i%2===0){const w=58+62*Math.sin(i*2.71)**2;const yy=a[1]-78-29*Math.sin(i*1.9);(i%6?prop:leaf)(i%6?4:0,a[0],yy,42,w,w*(.71+.24*Math.sin(i)**2),Math.sin(i)*.27)}
-  if(i%4===0){const w=64+21*Math.sin(i)**2;leaf(0,a[0]+18,a[1]-24,8,w,w*.98)}
+  if(fade(a[0])>.55&&i%2===0){const w=58+62*Math.sin(i*2.71)**2;const yy=a[1]-78-29*Math.sin(i*1.9);(i%6?prop:leaf)(i%6?4:0,a[0],yy,42,w,w*(.71+.24*Math.sin(i)**2),Math.sin(i)*.27)}
+  if(fade(a[0])>.6&&i%4===0){const w=64+21*Math.sin(i)**2;leaf(0,a[0]+18,a[1]-24,8,w,w*.98)}
  }
  // Patchy silt and gravel bars in the shallows, with reeds following the current.
  for(const [x,y,w,d] of [[1093,335,23,41],[1126,418,18,33],[1279,635,39,13],[1455,684,68,15],[1599,720,46,13],[1802,691,79,18],[2013,660,47,12]]){

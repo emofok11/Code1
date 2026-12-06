@@ -30,11 +30,11 @@ function drawMartialPose(p,size,alpha,action){
  ctx.globalAlpha*=alpha??1;
  ellipse(0,-1,16,3.5,"#06150fac",true);
  ctx.translate(0,-Math.max(0,rise));
- const bodyScale=64/194;
+ const bodyScale=64/humanArtHeight;
  // A horizontal shear around the soles changes weight distribution without
  // stretching the full sprite, so the rear planted foot stays on the floor.
  const local=(x,y)=>[(x-128+(252-y)*lean)*bodyScale,(y-252)*bodyScale];
- const hand=frame===10?local(108,63):local(103,147);
+ const hand=local(142,155);
  const palm=frame===10?local(204,139):local(205,147);
  const strong=action==="melee3",lift=action==="launcher";
  if(action==="relic")martialOrbit(t,false);
@@ -49,10 +49,13 @@ function drawMartialPose(p,size,alpha,action){
   ctx.restore()
  }
  ctx.save();ctx.transform(1,0,-lean,1,0,0);
- ctx.drawImage(displayPicture(actorPoses),(frame%4)*256,Math.floor(frame/4)*256,256,256,-128*bodyScale,-252*bodyScale,256*bodyScale,256*bodyScale);
+ if(keys&&pictureReady(heroIdleArt)){
+  const body=fittedSheet(heroIdleArt,0,"");
+  ctx.drawImage(body,0,0,256,256,-128*bodyScale,-heroSole*bodyScale,256*bodyScale,256*bodyScale)
+ }else ctx.drawImage(displayPicture(actorPoses),(frame%4)*256,Math.floor(frame/4)*256,256,256,-128*bodyScale,-heroSole*bodyScale,256*bodyScale,256*bodyScale);
  ctx.restore();
  if(keys){
-  martialSword(hand[0],hand[1],angle,strong?43:35,strong?"#ffc670":"#87e8d4");
+  paintHeldWeapon(ctx,hand[0],hand[1],angle,activeWeapon(),bodyScale,t);
   if(strong&&t>.55&&t<.83)martialSparks(33,-4,(t-.55)/.28,"#ffc77a");
  }else if(action==="block"||action==="parry"){
   const deflect=action==="parry",surge=deflect?Math.sin(t*Math.PI):0;

@@ -2,29 +2,66 @@
 const splitActors=!!artRevisions["actors/hero-rest.webp"];
 const heroIdleArt=picture(splitActors?"actors/hero-rest.webp":"hero-idle.webp"),actorPoses=picture("poses.webp");
 const heroWalkArt=splitActors?picture("actors/hero-walk.webp"):heroIdleArt;
-const heroAlertArt=splitActors?picture("actors/hero-alert.webp"):heroIdleArt;
 const heroRestEnd=splitActors?picture("actors/hero-rest-end.webp"):heroIdleArt;
-const heroAlertEnd=splitActors?picture("actors/hero-alert-end.webp"):heroIdleArt;
-const humanArtHeight=194;
-function heroPoseCell(action,p,now,alert){
- if(action==="search"&&displayPicture(actorPoses).naturalWidth)return searchPoseCell(p,now);
- if(action==="run"&&pictureReady(heroWalkArt)){
-  const step=Math.floor(p.walk??now*13)%8;
-  return {image:heroWalkArt,src:[step*256,splitActors?0:1024,256,256],height:humanArtHeight}
+const humanArtHeight=194,heroSole=252;
+const fittedSheets=new WeakMap();
+function activeWeapon(){return licensed()?saved.practice.arm:"edge"}
+
+// Both renderers sample these native-size cells. Replace the baked barrel past
+// the fingers, keeping the cuffs, torso, boots and the artist's cloth animation.
+function fittedSheet(image,row,weapon){
+ let cached=fittedSheets.get(image);if(!cached){cached=new Map();fittedSheets.set(image,cached)}
+ const key=row+"/"+weapon;if(cached.has(key))return cached.get(key);
+ const out=document.createElement("canvas");out.width=image.naturalWidth;out.height=256;
+ const g=out.getContext("2d");g.imageSmoothingEnabled=false;
+ g.drawImage(image,0,row*256,out.width,256,0,0,out.width,256);
+ for(let i=0;i<out.width/256;i++){
+  const x=i*256;g.save();g.translate(x,0);
+  g.beginPath();g.moveTo(152,140);g.lineTo(145,156);g.lineTo(155,172);g.lineTo(164,181);g.lineTo(164,197);g.lineTo(212,201);g.lineTo(212,139);g.closePath();
+  g.save();g.clip();g.clearRect(140,138,75,67);g.restore();
+  if(weapon)paintHeldWeapon(g,142,155,.55,weapon,1,0);
+  g.restore()
  }
- const standing=alert?heroAlertArt:heroIdleArt;
- if((action==="idle"||!pictureReady(actorPoses))&&pictureReady(standing)){
-  const step=Math.floor(now*(alert?8:6.25))%16;
-  if(splitActors){
-   const end=alert?heroAlertEnd:heroRestEnd;
-   const returning=step>=8,ready=pictureReady(end);
-   const col=returning&&!ready?15-step:step%8;
-   return {image:returning&&ready?end:standing,src:[col*256,0,256,256],height:humanArtHeight}
+ cached.set(key,out);return out
+}
+function paintHeldWeapon(g,x,y,angle,kind,scale,swing){
+ g.save();g.translate(x,y);g.rotate(angle);g.scale(scale,scale);
+ function shape(fill,points){
+  g.beginPath();g.moveTo(...points[0]);for(const p of points.slice(1))g.lineTo(...p);g.closePath();g.fillStyle=fill;g.fill()
+ }
+ shape("#302c28",[[-11,-2],[1,-2],[3,2],[-10,3]]);
+ for(let i=-9;i<0;i+=3){g.fillStyle="#aa8259";g.fillRect(i,-2,1.5,4)}
+ if(kind==="whip"){
+  shape("#b79860",[[0,-4],[5,-3],[7,1],[3,4],[0,3]]);
+  let px=5,py=0;
+  for(let j=0;j<8;j++){
+   const nx=px+(swing?7.8:4)-j*(swing?.1:.48),ny=py+(swing?Math.sin(j*.74+swing*4)*2.1:2.3+j*.58);
+   g.lineCap="round";g.beginPath();g.moveTo(px,py);g.lineTo(nx,ny);g.strokeStyle="#473f3a";g.lineWidth=5-j*.27;g.stroke();
+   g.beginPath();g.moveTo(px+.5,py-.4);g.lineTo(nx-1,ny-.8);g.strokeStyle=j%2?"#c9c6a6":"#8fa9a3";g.lineWidth=2.8-j*.18;g.stroke();px=nx;py=ny
   }
-  return {image:standing,src:[step%8*256,((alert?2:0)+Math.floor(step/8))*256,256,256],height:humanArtHeight}
+ }else{
+  shape("#aa8650",[[0,-5],[3,-6],[6,-2],[6,4],[2,6],[-1,4]]);
+  if(kind==="claw"){
+   shape("#554a3e",[[4,-2],[17,-7],[17,-3],[30,-10],[29,-6],[45,-14],[56,-22],[52,-10],[37,0],[14,5],[4,3]]);
+   shape("#d6c399",[[5,-1],[16,-5],[16,-1],[30,-7],[28,-2],[45,-11],[54,-18],[48,-8],[34,-1],[13,3],[5,2]]);
+  }else{
+   shape("#384e50",[[4,-3],[35,-4],[56,-10],[49,-2],[35,4],[4,3]]);
+   shape("#a9c7c3",[[5,-2],[36,-3],[53,-8],[47,-2],[34,3],[5,2]]);
+   shape("#ecedd3",[[6,1],[34,1],[52,-7],[46,-1],[34,3],[6,3]]);
+  }
+ }
+ g.restore()
+}
+function heroPoseCell(action,p,now){
+ if(action==="search"&&displayPicture(actorPoses).naturalWidth)return searchPoseCell(p,now);
+ if((action==="run"||action==="idle")&&pictureReady(heroIdleArt)){
+  const walk=action==="run",step=walk?Math.floor(p.walk??now*13)%8:Math.floor(now*6.25)%16;
+  const sheet=walk?heroWalkArt:step>=8&&pictureReady(heroRestEnd)?heroRestEnd:heroIdleArt;
+  const row=splitActors?0:walk?4:Math.floor(step/8);
+  return {image:fittedSheet(sheet,row,activeWeapon()),src:[step%8*256,0,256,256],height:humanArtHeight}
  }
  if(!pictureReady(actorPoses)&&pictureReady(firstLight.get("hero")))return {image:firstLight.get("hero"),src:[0,0,256,256],height:humanArtHeight};
- const i=action==="idle"||action==="run"?4:heroFrame(action,p,now);
+ const i=heroFrame(action,p,now);
  return {image:displayPicture(actorPoses),src:[i%4*256,Math.floor(i/4)*256,256,256],height:humanArtHeight}
 }
 // A single kneeling drawing preserves the ankle and head scale. The reaching
@@ -68,7 +105,7 @@ function drawHero(p,size,alpha=1){
  if(!action&&run?.channel)action="cast";
  if(!action)action=p.moving?"run":"idle";
  if(!displayPicture(actorPoses).naturalWidth&&!displayPicture(heroIdleArt).naturalWidth&&!pictureReady(firstLight.get("hero"))){sprite("player",p.x,p.y,size,p.face,0,alpha);return}
- const cell=heroPoseCell(action,p,time,!!run),scale=size/cell.height;
+ const cell=heroPoseCell(action,p,time),scale=size/cell.height;
  ctx.save();ctx.translate(p.x,p.y);ellipse(0,-1,size*.25,size*.055,"#06150fac",true);
  ctx.scale(p.face,1);ctx.globalAlpha=alpha;ctx.imageSmoothingEnabled=true;
  ctx.drawImage(cell.image,...cell.src,-128*scale,-252*scale,256*scale,256*scale);ctx.restore()

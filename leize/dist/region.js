@@ -1,7 +1,8 @@
 "use strict";
 const artRevisions=JSON.parse(document.getElementById("art-revisions")?.textContent||"{}");
-const pictureCache=new Map();
+const pictureCache=new Map(),preparedAssetURLs=new Map();
 function artSource(file){
+ if(preparedAssetURLs.has(file))return preparedAssetURLs.get(file);
  if(typeof offlineArt!=="undefined")return offlineArt[file];
  return artRevisions[file]?file+"?rev="+artRevisions[file]:file
 }
@@ -20,7 +21,7 @@ function loadPicture(image,priority="auto",retry=false){
 }
 function firstPicture(image){
  // Foreground sprites are sampled at native resolution, including the first playable frame.
- if(typeof offlineArt!=="undefined"||image===actorPoses||image===residentArt||image===heroIdleArt||image===heroAlertArt||image===heroWalkArt)return image;
+ if(typeof offlineArt!=="undefined"||image===actorPoses||image===residentArt||image===heroIdleArt||image===heroWalkArt)return image;
  if(smallPictures.has(image))return smallPictures.get(image);
  const name="quick/"+image.dataset.asset.replace(/\.[^.]+$/,".webp");
  const small=artRevisions[name]?picture(name):image;

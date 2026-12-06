@@ -60,11 +60,13 @@ function travelMenuURL(slot){
 }
 function startNewJourney(){
  if(key){location.assign(travelMenuURL("new"));return}
- useJourney(newJourneySlot());
- try{const url=new URL(location.href);url.searchParams.delete("start");url.searchParams.delete("slot");history.replaceState(history.state,"",url)}catch{}
- saved.prologuePending=true;
- save();
- showPrologue();
+ journeyLoading.enter("world","初入山海",()=>{
+  useJourney(newJourneySlot());
+  try{const url=new URL(location.href);url.searchParams.delete("start");url.searchParams.delete("slot");history.replaceState(history.state,"",url)}catch{}
+  saved.prologuePending=true;
+  save();
+  showPrologue();
+ });
 }
 function journeySummary(row){
  const date=row.at?new Date(row.at).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"旧存档";
