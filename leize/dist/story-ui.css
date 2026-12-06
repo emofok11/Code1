@@ -1,10 +1,10 @@
 /* Painted portraits and ink overlays share one coordinate system across modes. */
 #frame{--hud-x:clamp(16px,2.6vw,46px);--hud-y:78px;--ink:#101e21;--paper:#faf1d7;--brass:#e1c183}
-.painted-face{display:block;background-image:url(dialogue-faces.webp?rev=d8ea59483153);background-size:500% 200%;background-position:var(--face-x,0%) var(--face-y,0%);background-repeat:no-repeat}
+.painted-face{display:block;background-image:var(--ready-dialogue-faces,url(dialogue-faces.webp?rev=d8ea59483153));background-size:500% 200%;background-position:var(--face-x,0%) var(--face-y,0%);background-repeat:no-repeat}
 .vitals{position:absolute;z-index:2;left:var(--hud-x);top:var(--hud-y);width:297px;min-height:112px;pointer-events:none;isolation:isolate;color:var(--paper);text-shadow:0 1px 3px #101817}
 .vitals::before{content:"";position:absolute;inset:0 -6px 1px 31px;z-index:-1;background:linear-gradient(95deg,#0b191df5 18%,#112026ec 64%,#192727bf 87%,#17252b08);clip-path:polygon(1% 0,89% 1%,95% 5%,90% 6%,99% 9%,94% 13%,98% 14%,96% 25%,99% 28%,95% 33%,100% 37%,96% 42%,98% 48%,96% 55%,100% 64%,94% 67%,99% 73%,93% 80%,96% 85%,86% 89%,89% 92%,76% 93%,70% 97%,10% 99%,0 87%)}
 .vitals-portrait{position:absolute;left:4px;top:26px;width:61px;height:61px;transform:rotate(45deg);padding:2px;background:linear-gradient(135deg,#e4c790,#777c73 52%,#e3c996);outline:1px solid #1a2527;outline-offset:2px;box-shadow:0 3px 9px #061215a6;pointer-events:auto}
-.vitals-portrait .painted-face,.painted-face.hero-face{background-image:url(hero-face.webp?rev=74012c2325d1);background-size:100% 100%;background-position:center}
+.vitals-portrait .painted-face,.painted-face.hero-face{background-image:var(--ready-hero-face,url(hero-face.webp?rev=74012c2325d1));background-size:100% 100%;background-position:center}
 .vitals-portrait i{width:100%;height:100%;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);transform:rotate(-45deg) scale(1.41);background-color:#243538}
 .vitals-portrait:disabled{opacity:1;cursor:default}.vitals-portrait:focus-visible{outline:2px solid #a6f7d9}
 .vitals-content{margin-left:79px;padding:5px 16px 6px 0}

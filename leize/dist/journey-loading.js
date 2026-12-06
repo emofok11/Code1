@@ -76,7 +76,7 @@ const journeyLoading=(()=>{
   let timeout;const heartbeat=()=>{clearTimeout(timeout);timeout=setTimeout(cancel,20000)};
   const length=sizes[name];heartbeat();
   try{
-   const response=await fetch(url,{signal:controller.signal,cache:job.failed.has(name)?"reload":"default"});
+   const response=await fetch(url,{signal:controller.signal,cache:job.failed.has(name)?"reload":"force-cache"});
    if(!response.ok)throw Error("HTTP "+response.status);
    let blob;
    if(response.body){
@@ -114,11 +114,19 @@ const journeyLoading=(()=>{
   const cache=await assetCache();
   let cached=job.failed.has(name)?null:await cache?.match(key).catch(()=>null);
   let blob=cached?await cached.blob().catch(()=>null):null;
+  if(!blob&&mirror&&!job.failed.has(name)){
+   // A returning player may already have this revision in the browser's HTTP cache.
+   const old=await fetch(key,{cache:"only-if-cached",mode:"same-origin"}).catch(()=>null);
+   if(old?.ok)blob=await old.blob().catch(()=>null)
+  }
   if(blob?.size!==sizes[name]){cached=null;blob=await download(name,job,key)}
   const url=URL.createObjectURL(blob);
   try{
    received(job,name,blob.size);image.decoding="async";image.src=url;await image.decode();
    preparedAssetURLs.set(name,url);
+   if(name==="hero-face.webp"||name==="dialogue-faces.webp"){
+    document.documentElement.style.setProperty(name==="hero-face.webp"?"--ready-hero-face":"--ready-dialogue-faces",'url("'+url+'")')
+   }
    if(cache&&!cached)cache.put(key,new Response(blob)).catch(()=>{})
   }catch(error){URL.revokeObjectURL(url);if(cached)await cache.delete(key).catch(()=>{});throw error}
  }
