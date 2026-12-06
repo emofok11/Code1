@@ -114,12 +114,25 @@ const worldAudio=(()=>{
   const s=spoken;spoken=null;if(!s)return;
   s.resolve?.();try{s.node?.stop()}catch{}settings()
  }
- async function bytes(){
-  if(!bank){
-   const url=artSource("dialogue.bank");
-   bank=(url.startsWith("data:")?Promise.resolve(Uint8Array.from(atob(url.slice(url.indexOf(",")+1)),c=>c.charCodeAt(0)).buffer):fetch(url).then(r=>{if(!r.ok)throw Error("voice bank");return r.arrayBuffer()})).catch(e=>{bank=null;throw e})
+ const voiceRanges=new Map();
+ async function readVoiceClip(clip){
+  const [offset,length]=clip,end=offset+length;
+  if(bank)return bank.slice(offset,end);
+  const url=artSource("dialogue.bank");
+  if(url.startsWith("data:")){
+   bank=Uint8Array.from(atob(url.slice(url.indexOf(",")+1)),c=>c.charCodeAt(0)).buffer;
+   return bank.slice(offset,end)
   }
-  return bank
+  const r=await fetch(url,{headers:{Range:"bytes="+offset+"-"+(end-1)}});
+  if(!r.ok)throw Error("voice bank");
+  const data=await r.arrayBuffer();
+  if(r.status===206){if(data.byteLength!==length)throw Error("Incomplete clip");return data}
+  if(data.byteLength<end)throw Error("Incomplete bank");
+  bank=data;return bank.slice(offset,end)
+ }
+ function voiceClip(clip){
+  if(!voiceRanges.has(clip[0]))voiceRanges.set(clip[0],readVoiceClip(clip).catch(e=>{voiceRanges.delete(clip[0]);throw e}));
+  return voiceRanges.get(clip[0])
  }
  function finishSpeech(s){if(spoken!==s)return;s.playing=false;s.resolve();settings()}
  async function speak(state,page,text,enabled){
@@ -129,8 +142,8 @@ const worldAudio=(()=>{
   if(!clip)return;
   let resolve;const done=new Promise(ok=>resolve=ok),s={state,page,done,resolve,playing:true};spoken=s;settings();
   try{
-   const buffer=await bytes();if(spoken!==s)return done;
-   const decoded=await ctx.decodeAudioData(buffer.slice(clip[0],clip[0]+clip[1]));if(spoken!==s)return done;
+   const buffer=await voiceClip(clip);if(spoken!==s)return done;
+   const decoded=await ctx.decodeAudioData(buffer.slice(0));if(spoken!==s)return done;
    s.node=ctx.createBufferSource();s.node.buffer=decoded;s.node.connect(voice);
    s.node.onended=()=>{s.node.disconnect();finishSpeech(s)};s.node.start()
   }catch{finishSpeech(s)}

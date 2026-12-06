@@ -7,22 +7,29 @@ const journeyLoading=(()=>{
  const speed=layer.querySelector(".load-rate"),eta=layer.querySelector(".load-eta");
  const retry=layer.querySelector("button"),ready=new Set(),groups=new Map();
  const offline=typeof offlineArt!=="undefined";
- let current=null;
-
- function groupOf(name){
-  if(name.startsWith("eclipse-"))return "eclipse";
-  if(name==="expedition-ink.webp")return "expedition";
-  // On the web these atlases are already provided as individual native-size sheets.
-  if(name.startsWith("actors/hero-alert"))return null;
-  if(!offline&&splitActors&&["hero-idle.webp","citizens.webp","resident-life.webp"].includes(name))return null;
-  return "world"
- }
+ let current=null,worldRenderer="";
+ const special=name=>name.startsWith("eclipse-")?"eclipse":name==="expedition-ink.webp"?"expedition":null;
  for(const name of Object.keys(sizes)){
-  const group=groupOf(name);
-  if(!group)continue;
-  if(!groups.has(group))groups.set(group,[]);
-  groups.get(group).push(name)
+  const group=special(name);if(!group)continue;
+  if(!groups.has(group))groups.set(group,[]);groups.get(group).push(name)
  }
+ function worldFiles(renderer){
+  const set=new Set(["hero-idle.webp","poses.webp","citizens.webp","resident-life.webp","station-passengers.webp","hero-face.webp","dialogue-faces.webp"]);
+  for(const name of Object.keys(sizes))if(name.startsWith("unit-"))set.add(name);
+  const painted=[terrain,valleyPlate,cottageCutaway,caveSiteArt,caveBuiltArt,worldImages.plaza,worldImages.concept,...Object.values(cityArt),...Object.values(roomArt)];
+  for(const image of renderer==="webgl"?Object.values(worldImages):painted){
+   const name=image?.dataset?.asset;if(name&&Object.hasOwn(sizes,name)&&!special(name))set.add(name)
+  }
+  return [...set]
+ }
+ // Revisioned originals survive a refresh or an interrupted first visit.
+ let storage;
+ function assetCache(){
+  if(!storage)storage=Promise.resolve().then(()=>caches.open("shanhai-scene-art-v1")).catch(()=>null);
+  return storage
+ }
+ const mirror=document.querySelector('meta[name="asset-mirror"]')?.content;
+ let preferMirror=false,probed=false;
  function formatRate(rate){
   if(rate>=1000000)return (rate/1000000).toFixed(2)+" MB/s";
   if(rate>=1000)return (rate/1000).toFixed(1)+" kB/s";
@@ -42,7 +49,8 @@ const journeyLoading=(()=>{
   if(elapsed<=0||job.bytes>=job.total)return;
   const rate=(job.bytes-first.bytes)/elapsed;
   speed.textContent=formatRate(rate);
-  eta.textContent=rate>0?formatETA((job.total-job.bytes)/rate):"等待数据"
+  const warming=now-job.startedAt<5000&&job.bytes-job.startBytes<128000;
+  eta.textContent=rate<=0?"等待数据":warming?"估算中":formatETA((job.total-job.bytes)/rate)
  }
  function update(job){
   const bytes=job.bytes;
@@ -62,37 +70,57 @@ const journeyLoading=(()=>{
   job.received.set(name,value);
   if(!job.frame)job.frame=requestAnimationFrame(()=>{job.frame=0;if(current===job)update(job)})
  }
- async function download(name,job){
-  const controller=new AbortController();
-  let timeout;
-  const heartbeat=()=>{clearTimeout(timeout);timeout=setTimeout(()=>controller.abort(),60000)};
-  heartbeat();
+ async function readAsset(url,name,job,signal,onProgress){
+  const controller=new AbortController(),cancel=()=>controller.abort();
+  signal.addEventListener("abort",cancel,{once:true});
+  let timeout;const heartbeat=()=>{clearTimeout(timeout);timeout=setTimeout(cancel,20000)};
+  const length=sizes[name];heartbeat();
   try{
-   const response=await fetch(artSource(name),{signal:controller.signal,cache:job.failed.has(name)?"reload":"default"});
+   const response=await fetch(url,{signal:controller.signal,cache:job.failed.has(name)?"reload":"default"});
    if(!response.ok)throw Error("HTTP "+response.status);
    let blob;
    if(response.body){
-    const reader=response.body.getReader(),chunks=[];
-    let bytes=0;
-    for(;;){
-     const part=await reader.read();if(part.done)break;
-     chunks.push(part.value);bytes+=part.value.byteLength;heartbeat();received(job,name,bytes)
-    }
-    blob=new Blob(chunks,{type:name.endsWith(".bank")?"application/octet-stream":name.endsWith(".png")?"image/png":"image/webp"})
+    const reader=response.body.getReader(),chunks=[];let n=0;
+    for(;;){const part=await reader.read();if(part.done)break;chunks.push(part.value);n+=part.value.byteLength;heartbeat();onProgress(n)}
+    blob=new Blob(chunks,{type:name.endsWith(".png")?"image/png":"image/webp"})
    }else blob=await response.blob();
-   if(blob.size!==sizes[name])throw Error("size mismatch");
-   received(job,name,blob.size);
-   return URL.createObjectURL(blob)
-  }finally{clearTimeout(timeout)}
+   if(blob.size!==length)throw Error("Incomplete "+name);
+   return blob
+  }finally{clearTimeout(timeout);signal.removeEventListener("abort",cancel)}
+ }
+ async function download(name,job,url){
+  const alternate=!!mirror;
+  const urls=[url,alternate?new URL(name,mirror).href:null];
+  const progress=n=>received(job,name,Math.max(job.received.get(name),n));
+  if(alternate&&!probed){
+   probed=true;
+   const controllers=[new AbortController(),new AbortController()];
+   let timer,startMirror,mirrorStarted=false;
+   const race=i=>readAsset(urls[i],name,job,controllers[i].signal,progress).then(blob=>({i,blob}));
+   const delayed=new Promise((resolve,reject)=>{startMirror=()=>{if(!mirrorStarted){mirrorStarted=true;resolve(race(1))}};timer=setTimeout(startMirror,1200);controllers[1].signal.addEventListener("abort",()=>reject(Error("cancelled")),{once:true})});
+   try{
+    const primary=race(0).catch(error=>{clearTimeout(timer);startMirror();throw error});
+    const winner=await Promise.any([primary,delayed]);preferMirror=winner.i===1;return winner.blob
+   }finally{clearTimeout(timer);controllers.forEach(c=>c.abort())}
+  }
+  const first=alternate&&preferMirror?1:0;
+  try{return await readAsset(urls[first],name,job,new AbortController().signal,progress)}
+  catch(e){if(!alternate)throw e;return readAsset(urls[1-first],name,job,new AbortController().signal,progress)}
  }
  async function prepare(name,job){
-  const image=name.endsWith(".bank")?null:picture(name);
-  if(image&&pictureReady(image)){received(job,name,sizes[name]);await image.decode();return}
-  const url=offline?artSource(name):await download(name,job);
+  const image=picture(name),key=artSource(name);
+  if(pictureReady(image)){received(job,name,sizes[name]);await image.decode();return}
+  if(offline){image.src=key;await image.decode();return}
+  const cache=await assetCache();
+  let cached=job.failed.has(name)?null:await cache?.match(key).catch(()=>null);
+  let blob=cached?await cached.blob().catch(()=>null):null;
+  if(blob?.size!==sizes[name]){cached=null;blob=await download(name,job,key)}
+  const url=URL.createObjectURL(blob);
   try{
-   if(image){image.decoding="async";image.src=url;await image.decode()}
-   if(!offline)preparedAssetURLs.set(name,url)
-  }catch(error){if(!offline)URL.revokeObjectURL(url);throw error}
+   received(job,name,blob.size);image.decoding="async";image.src=url;await image.decode();
+   preparedAssetURLs.set(name,url);
+   if(cache&&!cached)cache.put(key,new Response(blob)).catch(()=>{})
+  }catch(error){URL.revokeObjectURL(url);if(cached)await cache.delete(key).catch(()=>{});throw error}
  }
  function show(){if(!layer.open)layer.showModal()}
  async function load(job){
@@ -101,18 +129,19 @@ const journeyLoading=(()=>{
   for(const name of todo)job.received.set(name,0);
   // A retry starts a new rate window. Keep successful files in the capacity only.
   job.bytes=Array.from(job.received.values()).reduce((sum,value)=>sum+value,0);
-  job.samples=[{at:performance.now(),bytes:job.bytes}];
+  job.startedAt=performance.now();job.startBytes=job.bytes;
+  job.samples=[{at:job.startedAt,bytes:job.bytes}];
   speed.textContent="测速中";eta.textContent="估算中";
   const timer=setInterval(()=>sampleTiming(job),1000);
   update(job);
-  async function worker(){
-   while(todo.length){
-    const name=todo.shift();
+  async function next(name){
     try{
      await prepare(name,job);ready.add(name);job.failed.delete(name);received(job,name,sizes[name])
     }catch{job.failed.add(name)}
-   }
   }
+  todo.sort((a,b)=>sizes[b]-sizes[a]);
+  if(mirror&&!probed&&todo.length)await next(todo.pop());
+  async function worker(){while(todo.length)await next(todo.shift())}
   await Promise.all(Array.from({length:Math.min(6,todo.length)},worker));
   clearInterval(timer);
   clearTimeout(job.delay);cancelAnimationFrame(job.frame);job.frame=0;
@@ -125,14 +154,20 @@ const journeyLoading=(()=>{
   if(layer.open)layer.close();
   current=null;
   document.getElementById("frame").inert=false;document.getElementById("modal").inert=false;
-  last=performance.now();job.enter()
+  last=performance.now();
+  if(job.renderer){
+   worldRenderer=job.renderer;
+   if(worldRenderer!==document.body.dataset.renderer){enter("world","正在恢复场景",job.enter);return}
+  }
+  job.enter()
  }
  function enter(group,label,callback){
   if(current)return;
-  const names=groups.get(group);
+  const renderer=group==="world"?initializeSceneRenderer():null;
+  const names=renderer?worldFiles(renderer):groups.get(group);
   if(!names?.length)throw Error("Unknown loading group: "+group);
-  if(names.every(name=>ready.has(name))){callback();return}
-  const job={group,names,enter:callback,received:new Map(),failed:new Set(),frame:0,total:0};
+  if(names.every(name=>ready.has(name))){if(renderer)worldRenderer=renderer;callback();return}
+  const job={group,names,renderer,enter:callback,received:new Map(),failed:new Set(),frame:0,total:0};
   current=job;
   for(const name of names){job.total+=sizes[name];job.received.set(name,ready.has(name)?sizes[name]:0)}
   resetInput();document.getElementById("frame").inert=true;document.getElementById("modal").inert=true;
@@ -150,5 +185,5 @@ const journeyLoading=(()=>{
   if(event.target===retry&&["Enter"," ","Tab"].includes(event.key))return;
   event.preventDefault();event.stopImmediatePropagation()
  },true);
- return {enter,get busy(){return current!==null}}
+ return {enter,rendererChanged:()=>!!worldRenderer&&worldRenderer!==document.body.dataset.renderer,get busy(){return current!==null}}
 })();

@@ -10,7 +10,9 @@ function wet(a){return run?.room==="court"&&pools.some(v=>((a.x-v.x)/v.w)**2+((a
 const sects=[["雷泽武修","磁轨剑阵","剑阵重击周围目标，并打断其攻势。"],["昆仑正宗","应龙鳞盾","展开四秒鳞盾，抵挡攻击与落雷。"],["青丘秘脉","九尾幻形","隐形四秒并加速，可脱离追猎。"]];
 const names=Object.fromEntries(Object.entries(items).map(([k,it])=>[k,it.name])),kinds=Object.keys(items);
 const launchParams=new URLSearchParams(location.search);
-const requestedSlot=history.state?.journeySlot||launchParams.get("slot");
+const earlyIntent=document.getElementById("bootFront")?.dataset.intent;
+const earlySlot=earlyIntent==="play"?availableJourneys().find(row=>!row.slot.startsWith("manual-"))?.slot:null;
+const requestedSlot=history.state?.journeySlot||launchParams.get("slot")||earlySlot;
 const startData=readStorySlot(requestedSlot);
 const loadingManual=!!startData&&requestedSlot.startsWith("manual-");
 let key=startData&&!loadingManual?storyKey(requestedSlot):"";
@@ -334,7 +336,8 @@ function drawPaintedScene(){
 function draw(){
  // The title cover fills the viewport. Building the cottage mesh here delays the chosen save.
  if(journeyLoading.busy||panelName==="title"||panelName==="loadMenu"&&!key)return;
- if(!stageInitialized){stageInitialized=true;initDiorama(frame,world)}
+ initializeSceneRenderer();
+ if(journeyLoading.rendererChanged()){journeyLoading.enter("world","正在恢复场景",()=>{});return}
  camera();spatial3D=renderStage();ctx.clearRect(0,0,width,height);
  if(spatial3D)stageHud();else drawPaintedScene();
  if(panelName==="fishing")paintFishingLine();
@@ -452,6 +455,10 @@ const stick=$("#stick");let stickId=null;function setStick(e){const b=stick.getB
 stick.onpointerdown=e=>{if(e.pointerType!=="touch"||journeyLoading.busy)return;stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e)};stick.onpointermove=e=>{if(e.pointerId===stickId)setStick(e)};stick.onlostpointercapture=()=>{stickId=null;joy={x:0,y:0};stick.firstElementChild.style.transform=""};
 document.addEventListener("visibilitychange",()=>{if(document.hidden){if(!run)save();resetInput();pause()}});window.addEventListener("blur",()=>{resetInput();if(mode==="raid")pause()});window.addEventListener("resize",resize);
 let stageInitialized=false;
+function initializeSceneRenderer(){
+ if(!stageInitialized){stageInitialized=true;initDiorama(frame,world)}
+ return document.body.dataset.renderer
+}
 Art.mount();chooseApproach("garden");resize();
 const sceneLink=startData&&launchParams.get("slot")===requestedSlot?launchParams.get("scene"):null;
 const firstArea=Object.hasOwn(roomsCity,sceneLink)?sceneLink:(startData?saved.origin.settlement:"cottage");
@@ -461,16 +468,18 @@ function enterFirstCity(){
 if(startData){
  journeyLoading.enter("world","重返山海",()=>{
   enterFirstCity();if(!sceneLink)restorePosition(startData);
-  if(loadingManual)useJourney(newJourneySlot());
+  if(loadingManual)useJourney(newJourneySlot());else if(earlySlot)useJourney(requestedSlot);
   savingEnabled=true;save();
   if(saved.prologuePending)showPrologue();
   if(interrupted)notify(licensed()?"上次行动信号中断 · 可在洞府静养修复":"摆渡人已接你回村，上次携带的货物遗失了")
  })
 }else{
  enterFirstCity();savingEnabled=true;
- if(launchParams.get("start")==="new")startNewJourney();else journeyTitle()
+ if(launchParams.get("start")==="new"||earlyIntent==="new"||earlyIntent==="play")startNewJourney();
+ else if(earlyIntent==="load")loadMenu();else journeyTitle()
 }
 window.addEventListener("pagehide",()=>{if(!run)save()});
 setInterval(()=>{if(!document.hidden&&!run&&key)save()},30000);
+document.getElementById("bootFront")?.remove();
 loadingLayer.hidden=true;loadingLayer.dataset.started="true";$("#reloadGame").hidden=true;
 requestAnimationFrame(loop);

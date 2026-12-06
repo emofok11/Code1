@@ -1,8 +1,6 @@
 "use strict";
-const splitActors=!!artRevisions["actors/hero-rest.webp"];
-const heroIdleArt=picture(splitActors?"actors/hero-rest.webp":"hero-idle.webp"),actorPoses=picture("poses.webp");
-const heroWalkArt=splitActors?picture("actors/hero-walk.webp"):heroIdleArt;
-const heroRestEnd=splitActors?picture("actors/hero-rest-end.webp"):heroIdleArt;
+const heroIdleArt=picture("hero-idle.webp"),actorPoses=picture("poses.webp");
+const heroWalkArt=heroIdleArt,heroRestEnd=heroIdleArt;
 const humanArtHeight=194,heroSole=252;
 const fittedSheets=new WeakMap();
 function activeWeapon(){return licensed()?saved.practice.arm:"edge"}
@@ -57,7 +55,7 @@ function heroPoseCell(action,p,now){
  if((action==="run"||action==="idle")&&pictureReady(heroIdleArt)){
   const walk=action==="run",step=walk?Math.floor(p.walk??now*13)%8:Math.floor(now*6.25)%16;
   const sheet=walk?heroWalkArt:step>=8&&pictureReady(heroRestEnd)?heroRestEnd:heroIdleArt;
-  const row=splitActors?0:walk?4:Math.floor(step/8);
+  const row=walk?4:Math.floor(step/8);
   return {image:fittedSheet(sheet,row,activeWeapon()),src:[step%8*256,0,256,256],height:humanArtHeight}
  }
  if(!pictureReady(actorPoses)&&pictureReady(firstLight.get("hero")))return {image:firstLight.get("hero"),src:[0,0,256,256],height:humanArtHeight};

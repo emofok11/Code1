@@ -15,16 +15,9 @@ const residentStature=[62,61,63,57,61,56,55,62,61];
 const residentLifeArt=picture("resident-life.webp");
 function residentHeight(s){return residentStature[(people[s.id]||s.local).frame]}
 const stationWaitArt=picture("station-passengers.webp");
-function residentBaseSheet(s){
- const file="actors/citizen-"+(people[s.id]||s.local).frame+".webp";
- return artRevisions[file]?picture(file):residentArt
-}
-function residentMotionSheet(s){
- const frame=(people[s.id]||s.local).frame;
- const row=s.local?.walkRow!=null?9+s.local.walkRow:frame;
- const file="actors/resident-"+row+".webp";
- return artRevisions[file]?picture(file):residentLifeArt
-}
+// The native master atlases contain every resident and cost less than the separate rows.
+function residentBaseSheet(){return residentArt}
+function residentMotionSheet(){return residentLifeArt}
 function residentPoseCell(s,frame){
  const height=residentPaintHeights[frame],seed=residentSeed(s);
  if(!s.moving&&s.local?.waitRow!=null&&stationWaitArt.naturalWidth&&!residentWork(s)){
