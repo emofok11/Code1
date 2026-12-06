@@ -4,6 +4,7 @@ const journeyLoading=(()=>{
  const layer=document.getElementById("journeyLoading"),meter=layer.querySelector("progress");
  const title=layer.querySelector("h1"),status=layer.querySelector("[role=status]");
  const percent=layer.querySelector(".load-percent"),capacity=layer.querySelector(".load-capacity");
+ const speed=layer.querySelector(".load-rate"),eta=layer.querySelector(".load-eta");
  const retry=layer.querySelector("button"),ready=new Set(),groups=new Map();
  const offline=typeof offlineArt!=="undefined";
  let current=null;
@@ -22,16 +23,43 @@ const journeyLoading=(()=>{
   if(!groups.has(group))groups.set(group,[]);
   groups.get(group).push(name)
  }
+ function formatRate(rate){
+  if(rate>=1000000)return (rate/1000000).toFixed(2)+" MB/s";
+  if(rate>=1000)return (rate/1000).toFixed(1)+" kB/s";
+  return Math.floor(rate)+" B/s"
+ }
+ function formatETA(seconds){
+  const s=Math.max(1,Math.ceil(seconds));
+  if(s<60)return s+" 秒";
+  if(s<3600)return Math.floor(s/60)+" 分 "+s%60+" 秒";
+  return Math.floor(s/3600)+" 小时 "+Math.floor(s%3600/60)+" 分"
+ }
+ function sampleTiming(job){
+  const now=performance.now(),samples=job.samples;
+  samples.push({at:now,bytes:job.bytes});
+  while(samples.length>2&&samples[1].at<=now-5000)samples.shift();
+  const first=samples[0],elapsed=(now-first.at)/1000;
+  if(elapsed<=0||job.bytes>=job.total)return;
+  const rate=(job.bytes-first.bytes)/elapsed;
+  speed.textContent=formatRate(rate);
+  eta.textContent=rate>0?formatETA((job.total-job.bytes)/rate):"等待数据"
+ }
  function update(job){
-  const bytes=Array.from(job.received.values()).reduce((a,b)=>a+b,0);
+  const bytes=job.bytes;
   const complete=job.names.every(name=>ready.has(name));
   const pct=complete?100:Math.min(99,Math.floor(bytes*100/job.total));
   meter.value=pct;percent.textContent=pct+"%";
   capacity.textContent=(bytes/1000000).toFixed(2)+" / "+(job.total/1000000).toFixed(2)+" MB";
-  if(!job.error)status.textContent=complete?"准备就绪":bytes>=job.total?"正在解码场景美术":"正在载入"+(job.group==="world"?"山海各地与角色资源":"秘境资源")
+  const phase=complete?"准备就绪":bytes>=job.total?"正在解码场景美术":"正在载入"+(job.group==="world"?"山海各地与角色资源":"秘境资源");
+  if(!job.error&&status.textContent!==phase)status.textContent=phase;
+  if(bytes>=job.total){
+   speed.textContent="读取完成";eta.textContent=complete?"已就绪":"解码中"
+  }
  }
  function received(job,name,bytes){
-  job.received.set(name,Math.min(bytes,sizes[name]));
+  const value=Math.min(bytes,sizes[name]);
+  job.bytes+=value-job.received.get(name);
+  job.received.set(name,value);
   if(!job.frame)job.frame=requestAnimationFrame(()=>{job.frame=0;if(current===job)update(job)})
  }
  async function download(name,job){
@@ -59,7 +87,7 @@ const journeyLoading=(()=>{
  }
  async function prepare(name,job){
   const image=name.endsWith(".bank")?null:picture(name);
-  if(image&&pictureReady(image)){await image.decode();return}
+  if(image&&pictureReady(image)){received(job,name,sizes[name]);await image.decode();return}
   const url=offline?artSource(name):await download(name,job);
   try{
    if(image){image.decoding="async";image.src=url;await image.decode()}
@@ -71,6 +99,11 @@ const journeyLoading=(()=>{
   retry.hidden=true;job.error=false;
   const todo=job.names.filter(name=>!ready.has(name));
   for(const name of todo)job.received.set(name,0);
+  // A retry starts a new rate window. Keep successful files in the capacity only.
+  job.bytes=Array.from(job.received.values()).reduce((sum,value)=>sum+value,0);
+  job.samples=[{at:performance.now(),bytes:job.bytes}];
+  speed.textContent="测速中";eta.textContent="估算中";
+  const timer=setInterval(()=>sampleTiming(job),1000);
   update(job);
   async function worker(){
    while(todo.length){
@@ -81,10 +114,12 @@ const journeyLoading=(()=>{
    }
   }
   await Promise.all(Array.from({length:Math.min(6,todo.length)},worker));
+  clearInterval(timer);
   clearTimeout(job.delay);cancelAnimationFrame(job.frame);job.frame=0;
   update(job);
   if(job.failed.size){
    job.error=true;status.textContent="有 "+job.failed.size+" 个资源未能就绪，请检查网络后重试。";
+   speed.textContent="已暂停";eta.textContent="等待重试";
    retry.hidden=false;show();retry.focus();return
   }
   if(layer.open)layer.close();

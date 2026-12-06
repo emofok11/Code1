@@ -37,6 +37,9 @@
 #journeyLoading progress::-moz-progress-bar { background: #8cdeca; }
 #journeyLoading .load-details { color: #d0d9cd; font-size: clamp(12px, 1.7vw, 15px); }
 #journeyLoading .load-capacity { white-space: nowrap; font: 13px/1.6 monospace; }
+#journeyLoading .load-timing { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-top: 8px; color: #b1c3ba; font-size: 13px; }
+#journeyLoading .load-timing span { white-space: nowrap; }
+#journeyLoading .load-timing b { margin-left: 4px; color: #eee4cc; font-weight: 500; font-variant-numeric: tabular-nums; }
 #journeyLoading button { margin-top: 15px; color: #eddbc0; background: #213835; border: 1px solid #9f9479; padding: 8px 17px; }
 #journeyLoading button[hidden] { display: none; }
 @media (max-width: 460px) {
